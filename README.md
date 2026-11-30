@@ -9,13 +9,10 @@ Se incorporaron dos módulos al panel administrativo:
 
 Ambos siguen el patrón existente del proyecto:
 
-- Backend NestJS + Prisma en `apps/api/src/modules/`.
-- Frontend React + TanStack Query en `apps/web/src/`.
-- Respuestas con el contrato `{ ok: true, data, meta }`.
-- `select` explícito en Prisma (nunca se serializan contraseñas ni hashes).
-- Baja lógica mediante `eliminado_en`.
-- DTOs con `class-validator` y normalización de entradas.
-- `ValidationPipe` global con `whitelist` y `forbidNonWhitelisted`.
+- Backend NestJS + Prisma 
+- Frontend React + TypeScript
+- Base de datos + MySQL
+
 
 No se crearon migraciones: las tablas `clientes`, `usuarios`, `cuentas`, `sesiones` y `roles` ya existían en el esquema.
 
