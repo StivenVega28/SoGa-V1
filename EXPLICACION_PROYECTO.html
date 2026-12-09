@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SoGa — Guía explicativa del proyecto</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --border: #e4e7ec;
+    --text: #1a202c;
+    --muted: #5b6472;
+    --primary: #0f766e;
+    --primary-soft: #ecfdf9;
+    --accent: #f59e0b;
+    --accent-soft: #fffbeb;
+    --danger: #e11d48;
+    --danger-soft: #fff1f2;
+    --info: #2563eb;
+    --info-soft: #eff6ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+  }
+  header {
+    background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+    color: #fff;
+    padding: 48px 24px;
+  }
+  header .inner { max-width: 960px; margin: 0 auto; }
+  header h1 { margin: 0; font-size: 2.2rem; letter-spacing: -0.02em; }
+  header p { margin: 8px 0 0; opacity: 0.9; max-width: 720px; }
+  header .tag {
+    display: inline-block;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 0.8rem;
+    margin-top: 16px;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px 80px; }
+  nav.toc {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin: 24px 0 40px;
+  }
+  nav.toc h2 { margin: 0 0 12px; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  nav.toc ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+  nav.toc a { color: var(--primary); text-decoration: none; }
+  nav.toc a:hover { text-decoration: underline; }
+  section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px 32px;
+    margin-bottom: 28px;
+  }
+  h2 {
+    margin: 0 0 16px;
+    font-size: 1.5rem;
+    letter-spacing: -0.01em;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+  }
+  h3 { margin: 24px 0 8px; font-size: 1.1rem; }
+  p { margin: 0 0 12px; }
+  code {
+    background: var(--primary-soft);
+    color: var(--primary);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: 0.88em;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 20px;
+    font-size: 0.92rem;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #f0f2f5;
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  tr:nth-child(even) td { background: #fafbfc; }
+  .pill {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  .pill.teal { background: var(--primary-soft); color: var(--primary); }
+  .pill.amber { background: var(--accent-soft); color: #92400e; }
+  .pill.red { background: var(--danger-soft); color: var(--danger); }
+  .pill.blue { background: var(--info-soft); color: var(--info); }
+  .callout {
+    border-left: 4px solid var(--primary);
+    background: var(--primary-soft);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 16px 0;
+  }
+  .callout.amber { border-color: var(--accent); background: var(--accent-soft); }
+  .callout.red { border-color: var(--danger); background: var(--danger-soft); }
+  .callout p { margin: 0; }
+  .cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin: 16px 0; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 18px; background: #fafbfc; }
+  .card h4 { margin: 0 0 8px; font-size: 1rem; }
+  .card p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+  /* Diagrama de arquitectura */
+  .diagram { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 20px 0; }
+  .box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    padding: 14px 22px;
+    text-align: center;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .box b { display: block; }
+  .box span { font-size: 0.82rem; color: var(--muted); }
+  .box.hl { border-color: var(--primary); background: var(--primary-soft); }
+  .arrow { color: var(--muted); font-size: 1.3rem; line-height: 1; }
+  .diagram-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 720px) {
+    .two-col { grid-template-columns: 1fr; }
+    section { padding: 20px; }
+    header h1 { font-size: 1.7rem; }
+  }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.85rem;
+    padding: 24px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="inner">
+    <span class="tag">Documentación · Versión 1</span>
+    <h1>SoGa — Soluciones Garantizadas PS S.A.S.</h1>
+    <p>
+      Esta es una guía en lenguaje sencillo para entender qué es este proyecto, qué tecnologías usa,
+      cómo está organizado y cómo funciona su base de datos. Está pensada para que <strong>cualquier
+      persona</strong> —aunque no sepa de programación— pueda seguirla.
+    </p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <nav class="toc">
+    <h2>Índice</h2>
+    <ol>
+      <li><a href="#que-es">¿Qué es SoGa?</a></li>
+      <li><a href="#tecnologias">Tecnologías que se usan (y para qué)</a></li>
+      <li><a href="#arquitectura">Arquitectura: cómo están organizadas las piezas</a></li>
+      <li><a href="#base-de-datos">La base de datos, explicada</a></li>
+      <li><a href="#modulos">Los módulos (funcionalidades)</a></li>
+      <li><a href="#conceptos">Conceptos clave explicados sin tecnicismos</a></li>
+      <li><a href="#flujo">Ejemplo de la vida real: comprar y vender</a></li>
+      <li><a href="#ejecutar">Cómo ponerlo en marcha</a></li>
+    </ol>
+  </nav>
+
+  <!-- 1. QUÉ ES -->
+  <section id="que-es">
+    <h2>1. ¿Qué es SoGa?</h2>
+    <p>
+      SoGa es el sistema (un <strong>ERP / CRM ligero</strong>) de la empresa
+      <strong>Soluciones Garantizadas PS S.A.S.</strong>, que se dedica a la <strong>venta, reparación
+      y mantenimiento de muebles</strong> para oficina y hogar.
+    </p>
+    <p>En concreto, el sistema sirve para hacer tres cosas grandes:</p>
+    <div class="cards">
+      <div class="card">
+        <h4>🪑 Mostrar los productos</h4>
+        <p>Una página pública (la "landing") donde los clientes ven el catálogo de muebles.</p>
+      </div>
+      <div class="card">
+        <h4>🗂️ Administrar el negocio</h4>
+        <p>Un panel interno para gestionar productos, proveedores, clientes, usuarios, compras, ventas e inventario.</p>
+      </div>
+      <div class="card">
+        <h4>📊 Controlar el inventario</h4>
+        <p>Cada compra <em>suma</em> productos al inventario y cada venta <em>resta</em>, con un historial completo (kardex).</p>
+      </div>
+    </div>
+    <p>En resumen: es como tener una <strong>caja registradora + un archivador + un catálogo</strong>, todo en uno.</p>
+  </section>
+
+  <!-- 2. TECNOLOGÍAS -->
+  <section id="tecnologias">
+    <h2>2. Tecnologías que se usan (y para qué)</h2>
+    <p>Cada tecnología cumple un papel. Aquí las explicamos con una analogía cotidiana.</p>
+    <table>
+      <thead>
+        <tr><th>Tecnología</th><th>¿Qué es? (sencillo)</th><th>¿Para qué se usa aquí?</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Node.js</strong></td><td>El "motor" que ejecuta JavaScript en el servidor.</td><td>Correr la API y los scripts.</td></tr>
+        <tr><td><strong>TypeScript</strong></td><td>JavaScript pero con "etiquetas" (tipos) que evitan errores.</td><td>Todo el código del proyecto.</td></tr>
+        <tr><td><strong>npm workspaces</strong></td><td>Permite tener varias "carpetas" de código en un mismo proyecto.</td><td>Un solo repositorio para API + web (monorepo).</td></tr>
+        <tr><td><strong>MySQL</strong></td><td>Base de datos relacional (tablas conectadas entre sí).</td><td>Guardar todos los datos del negocio.</td></tr>
+        <tr><td><strong>NestJS</strong></td><td>Framework para crear servidores/APIs de forma ordenada.</td><td>El <em>backend</em>: recibe pedidos y responde.</td></tr>
+        <tr><td><strong>Prisma</strong></td><td>Herramienta que "traduce" entre el código y la base de datos.</td><td>Leer y guardar datos sin escribir SQL a mano.</td></tr>
+        <tr><td><strong>Better Auth</strong></td><td>Sistema de inicio de sesión ya hecho.</td><td>Login con correo y contraseña + sesiones.</td></tr>
+        <tr><td><strong>React</strong></td><td>Librería para construir pantallas interactivas.</td><td>El <em>frontend</em>: lo que ve el usuario.</td></tr>
+        <tr><td><strong>Vite</strong></td><td>Herramienta que "empaqueta" el frontend.</td><td>Servidor de desarrollo y build de producción.</td></tr>
+        <tr><td><strong>React Router</strong></td><td>Controla qué "página" se muestra según la URL.</td><td>Navegar entre login, panel, productos…</td></tr>
+        <tr><td><strong>TanStack Query</strong></td><td>Maneja las peticiones a la API (con caché y reintentos).</td><td>Cargar y refrescar datos en pantalla.</td></tr>
+        <tr><td><strong>Tailwind CSS</strong></td><td>Estilos mediante clases utilitarias.</td><td>El diseño visual (colores, espaciado…).</td></tr>
+        <tr><td><strong>shadcn/ui + Radix</strong></td><td>Componentes de interfaz listos y accesibles.</td><td>Botones, diálogos, tablas, etc.</td></tr>
+        <tr><td><strong>Docker</strong></td><td>"Cajas" que empaquetan programas para ejecutarlos igual en cualquier PC.</td><td>Levantar MySQL de forma opcional.</td></tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <p><strong>Dato importante:</strong> los precios y costos NO usan números con decimales flotantes (que pueden fallar con céntimos). Se guardan como <code>DECIMAL(12,2)</code>, es decir, exactamente hasta 2 decimales.</p>
+    </div>
+  </section>
+
+  <!-- 3. ARQUITECTURA -->
+  <section id="arquitectura">
+    <h2>3. Arquitectura: cómo están organizadas las piezas</h2>
+    <p>
+      El proyecto es un <strong>monorepo</strong>: un único repositorio con dos "aplicaciones" que
+      trabajan juntas, más una carpeta de base de datos.
+    </p>
+    <div class="diagram">
+      <div class="box hl">
+        <b>🖥️ El navegador (lo que ve el usuario)</b>
+        <span>landing pública + panel de administración</span>
+      </div>
+      <div class="arrow">▼</div>
+      <div class="diagram-row">
+        <div class="box">
+          <b>apps/web — React + Vite</b>
+          <span>La "cara": pantallas y botones</span>
+        </div>
+        <div class="box">
+          <b>apps/api — NestJS</b>
+          <span>El "cerebro": reglas y datos</span>
+        </div>
+      </div>
+      <div class="arrow">▼</div>
+      <div class="box">
+        <b>MySQL — la base de datos</b>
+        <span>tablas con productos, clientes, ventas…</span>
+      </div>
+    </div>
+    <p>El flujo es siempre el mismo:</p>
+    <ol>
+      <li>El usuario hace clic en algo en <strong>apps/web</strong>.</li>
+      <li>La web pide datos a <strong>apps/api</strong> (con una petición HTTP).</li>
+      <li>La API consulta o guarda en <strong>MySQL</strong> usando Prisma.</li>
+      <li>La API responde y la web muestra el resultado.</li>
+    </ol>
+    <h3>Dentro de la API (apps/api)</h3>
+    <p>Está organizada en <strong>módulos</strong>, cada uno con una responsabilidad clara:</p>
+    <div class="two-col">
+      <div>
+        <ul>
+          <li><code>auth</code> — login, sesiones y permisos</li>
+          <li><code>catalog</code> — catálogo público</li>
+          <li><code>contact</code> — formulario de contacto</li>
+          <li><code>productos</code> — productos, categorías y variantes</li>
+          <li><code>proveedores</code> — proveedores</li>
+        </ul>
+      </div>
+      <div>
+        <ul>
+          <li><code>clientes</code> — clientes</li>
+          <li><code>usuarios</code> — usuarios y roles</li>
+          <li><code>compras</code> — compras (suman inventario)</li>
+          <li><code>ventas</code> — ventas (restan inventario)</li>
+          <li><code>inventario</code> — stock y kardex</li>
+        </ul>
+      </div>
+    </div>
+    <p>Cada módulo sigue la misma receta: un <em>controller</em> (recibe la petición), un <em>service</em> (aplica la lógica) y un <em>DTO</em> (valida los datos que llegan).</p>
+  </section>
+
+  <!-- 4. BASE DE DATOS -->
+  <section id="base-de-datos">
+    <h2>4. La base de datos, explicada</h2>
+    <p>
+      Una base de datos relacional es como un <strong>archivador con carpetas</strong>.
+      Cada carpeta es una <strong>tabla</strong> y cada hoja dentro es una <strong>fila</strong>.
+      Las tablas se "conectan" entre sí para no repetir información.
+    </p>
+    <p>SoGa tiene estas tablas, agrupadas por lo que hacen:</p>
+
+    <h3>🔐 Seguridad y usuarios</h3>
+    <table>
+      <thead><tr><th>Tabla</th><th>Qué guarda</th></tr></thead>
+      <tbody>
+        <tr><td><code>roles</code></td><td>Los roles (Administrador, Vendedor, Consultor) y sus <strong>permisos</strong> (qué módulos pueden ver).</td></tr>
+        <tr><td><code>usuarios</code></td><td>Las personas que entran al panel (nombre, correo, documento…).</td></tr>
+        <tr><td><code>sesiones</code></td><td>Las sesiones activas (quién está conectado y hasta cuándo).</td></tr>
+        <tr><td><code>cuentas</code></td><td>Las credenciales de login (la contraseña se guarda <strong>encriptada</strong> aquí, nunca en texto plano).</td></tr>
+        <tr><td><code>verificaciones</code></td><td>Tokens temporales para verificar correos, etc.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>📦 Catálogo y productos</h3>
+    <table>
+      <thead><tr><th>Tabla</th><th>Qué guarda</th></tr></thead>
+      <tbody>
+        <tr><td><code>categorias</code></td><td>Las categorías (por ejemplo "Sillas").</td></tr>
+        <tr><td><code>productos</code></td><td>Cada mueble: nombre, SKU, precio, costo, imágenes, stock mínimo…</td></tr>
+        <tr><td><code>variantes</code></td><td>Las variantes de un producto (color, tapizado…).</td></tr>
+      </tbody>
+    </table>
+
+    <h3>🤝 Personas externas</h3>
+    <table>
+      <thead><tr><th>Tabla</th><th>Qué guarda</th></tr></thead>
+      <tbody>
+        <tr><td><code>proveedores</code></td><td>Quienes nos venden los muebles.</td></tr>
+        <tr><td><code>clientes</code></td><td>Quienes nos compran los muebles.</td></tr>
+        <tr><td><code>mensajes</code></td><td>Los mensajes del formulario de contacto de la landing.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>💸 Compras, ventas e inventario</h3>
+    <table>
+      <thead><tr><th>Tabla</th><th>Qué guarda</th></tr></thead>
+      <tbody>
+        <tr><td><code>compras</code></td><td>La <strong>cabecera</strong> de una compra (proveedor y total).</td></tr>
+        <tr><td><code>detalle_compras</code></td><td>Las <strong>líneas</strong> de la compra (qué producto, cuánto y a qué costo).</td></tr>
+        <tr><td><code>ventas</code></td><td>La <strong>cabecera</strong> de una venta (cliente, total, estado).</td></tr>
+        <tr><td><code>detalle_ventas</code></td><td>Las <strong>líneas</strong> de la venta (qué producto, cuánto y a qué precio).</td></tr>
+        <tr><td><code>movimientos_inventario</code></td><td>El <strong>kardex</strong>: cada entrada, salida o ajuste de stock (el historial).</td></tr>
+        <tr><td><code>cotizaciones</code> / <code>detalle_cotizaciones</code></td><td>Cotizaciones (cabecera + líneas) — aún pendientes de pantalla.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>🧾 Auditoría</h3>
+    <table>
+      <thead><tr><th>Tabla</th><th>Qué guarda</th></tr></thead>
+      <tbody>
+        <tr><td><code>auditoria</code></td><td>Registro de cambios importantes (quién hizo qué y cuándo).</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout amber">
+      <p><strong>Ojo con el inventario:</strong> no existe una columna "stock" en <code>productos</code>.
+      El stock <strong>se calcula</strong> sumando las entradas y restando las salidas de
+      <code>movimientos_inventario</code>. Así siempre se puede reconstruir el historial de cada producto.</p>
+    </div>
+  </section>
+
+  <!-- 5. MÓDULOS -->
+  <section id="modulos">
+    <h2>5. Los módulos (funcionalidades)</h2>
+    <p>Esto es lo que puede hacer el sistema hoy en día:</p>
+    <table>
+      <thead><tr><th>Módulo</th><th>Qué hace</th><th>Quién puede usarlo</th></tr></thead>
+      <tbody>
+        <tr><td>🌐 <strong>Landing</strong></td><td>Página pública con el catálogo, producto destacado, contacto y carrusel.</td><td>Cualquiera (público)</td></tr>
+        <tr><td>🔑 <strong>Login</strong></td><td>Inicio de sesión con correo y contraseña.</td><td>Usuarios internos</td></tr>
+        <tr><td>🪑 <strong>Productos</strong></td><td>Crear/editar productos, categorías y variantes.</td><td>Administrador (edita), otros según permiso</td></tr>
+        <tr><td>🚚 <strong>Proveedores</strong></td><td>Gestionar proveedores.</td><td>Administrador</td></tr>
+        <tr><td>👥 <strong>Clientes</strong></td><td>Gestionar la cartera de clientes.</td><td>Administrador y Vendedor</td></tr>
+        <tr><td>👤 <strong>Usuarios</strong></td><td>Crear usuarios, asignar roles y restablecer contraseñas.</td><td>Administrador</td></tr>
+        <tr><td>🔐 <strong>Roles</strong></td><td>Crear roles y decidir qué módulos puede ver cada uno.</td><td>Administrador</td></tr>
+        <tr><td>📥 <strong>Compras</strong></td><td>Registrar compras: <strong>suman</strong> al inventario y actualizan el costo.</td><td>Administrador</td></tr>
+        <tr><td>📤 <strong>Ventas</strong></td><td>Registrar ventas: <strong>restan</strong> del inventario (sin vender de más).</td><td>Administrador y Vendedor</td></tr>
+        <tr><td>📊 <strong>Inventario</strong></td><td>Ver el stock de cada producto y su historial (kardex).</td><td>Según permiso</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Roles del sistema (ejemplo inicial)</h3>
+    <table>
+      <thead><tr><th>Rol</th><th>Permisos</th><th>Descripción</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill teal">Administrador</span></td><td><code>todos</code></td><td>Acceso total.</td></tr>
+        <tr><td><span class="pill amber">Vendedor</span></td><td><code>ventas, cotizaciones, clientes, inventario</code></td><td>Gestiona ventas y clientes.</td></tr>
+        <tr><td><span class="pill blue">Consultor</span></td><td><code>inventario, productos</code></td><td>Solo consulta inventario y productos.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 6. CONCEPTOS -->
+  <section id="conceptos">
+    <h2>6. Conceptos clave explicados sin tecnicismos</h2>
+    <div class="cards">
+      <div class="card">
+        <h4>📒 Kardex</h4>
+        <p>Es el "libro de movimientos" del inventario. Cada vez que algo entra o sale, se anota. El stock actual es la <strong>suma de esas anotaciones</strong>.</p>
+      </div>
+      <div class="card">
+        <h4>🚫 No vender sin stock</h4>
+        <p>Antes de vender, el sistema comprueba que haya suficiente mercancía. Si no hay, responde "stock insuficiente" y no deja vender.</p>
+      </div>
+      <div class="card">
+        <h4>🔒 Bloqueo (FOR UPDATE)</h4>
+        <p>Si dos vendedores intentan vender lo mismo al mismo tiempo, el sistema "hace fila" para que no se venda dos veces la misma unidad.</p>
+      </div>
+      <div class="card">
+        <h4>🧮 Costo promedio ponderado</h4>
+        <p>Cuando compras mercancía a distinto precio, el costo del producto se actualiza como un <strong>promedio</strong> de todo lo que hay.</p>
+      </div>
+      <div class="card">
+        <h4>🗑️ Borrado lógico</h4>
+        <p>Nada se borra de verdad: solo se marca con una fecha (<code>eliminado_en</code>). Así el historial nunca se pierde.</p>
+      </div>
+      <div class="card">
+        <h4>🔑 Permisos por módulo</h4>
+        <p>Cada rol tiene una lista de módulos que puede ver. El sistema la valida antes de mostrar cada pantalla.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. FLUJO -->
+  <section id="flujo">
+    <h2>7. Ejemplo de la vida real: comprar y vender</h2>
+    <p>Así se ve todo el flujo trabajando en conjunto:</p>
+    <ol>
+      <li><strong>Comprar 10 sillas</strong> al proveedor a $500.000 cada una → se crea una compra y el inventario de esas sillas pasa de 0 a <strong>10</strong>.</li>
+      <li>El costo promedio de la silla queda en <strong>$500.000</strong>.</li>
+      <li><strong>Vender 3 sillas</strong> a un cliente → se crea una venta y el inventario baja de 10 a <strong>7</strong>.</li>
+      <li>Si se intentara vender 100 sillas, el sistema diría <strong>"stock insuficiente (disponible: 7)"</strong> y no lo permitiría.</li>
+      <li>Todo queda anotado en el kardex: <code>ENTRADA 10</code> y <code>SALIDA 3</code>, con fecha y referencia.</li>
+    </ol>
+  </section>
+
+  <!-- 8. EJECUTAR -->
+  <section id="ejecutar">
+    <h2>8. Cómo ponerlo en marcha</h2>
+    <p>Para correr el proyecto en tu computadora necesitas: <strong>Node.js</strong> (20 o superior) y <strong>MySQL</strong> (8 o superior).</p>
+    <ol>
+      <li>Instala dependencias: <code>npm install</code></li>
+      <li>Configura las variables de entorno (archivos <code>.env</code> con la clave de MySQL y secretos).</li>
+      <li>Crea la base de datos <code>soga</code> y aplica las migraciones: <code>npm run prisma:deploy</code></li>
+      <li>Carga los datos iniciales: <code>npm run prisma:seed -w @soga/api</code></li>
+      <li>Levanta la API: <code>npm run dev:api</code> (puerto 3001)</li>
+      <li>Levanta la web: <code>npm run dev:web</code> (puerto 5173)</li>
+    </ol>
+    <p>
+      Usuario administrador por defecto: <code>admin@soga.com</code> / contraseña <code>Soga.Admin2026</code>.
+    </p>
+    <div class="callout">
+      <p><strong>Para producción:</strong> <code>npm run start:prod</code> compila todo y levanta un único servidor en el puerto 3001 (sirve la web y la API juntas).</p>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  Guía generada para el proyecto <strong>SoGa — Soluciones Garantizadas PS S.A.S.</strong> · Explicación en lenguaje sencillo.
+</footer>
+
+</body>
+</html>
