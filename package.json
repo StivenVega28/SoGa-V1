@@ -10,12 +10,14 @@
   "scripts": {
     "dev:web": "npm run dev -w @soga/web",
     "dev:api": "npm run start:dev -w @soga/api",
+    "dev:mobile": "npm run start -w @soga/mobile",
     "build": "npm run build -w @soga/api && npm run build -w @soga/web",
     "start:prod": "npm run build && node apps/api/dist/main.js --web",
     "build:web": "npm run build -w @soga/web",
     "build:api": "npm run build -w @soga/api",
     "lint": "npm run lint -w @soga/web",
     "test": "npm run test -w @soga/api",
+    "typecheck:mobile": "npm run typecheck -w @soga/mobile",
     "audit:prod": "npm audit --omit=dev --audit-level=high",
     "prisma:generate": "npm run prisma:generate -w @soga/api",
     "prisma:deploy": "npm run prisma:deploy -w @soga/api",
@@ -28,6 +30,9 @@
     "@prisma/config": {
       "effect": "3.22.6",
       "deepmerge-ts": "8.0.2"
+    },
+    "@expo/fingerprint": {
+      "minimatch": "11.0.12"
     }
   },
   "allowScripts": {
