@@ -8,6 +8,7 @@ import type {
   CompraDetalle,
   CompraPayload,
   ContactPayload,
+  DashboardResumen,
   FeaturedResponse,
   InventarioItem,
   Kardex,
@@ -360,4 +361,13 @@ export function ajustarInventario(payload: AjusteInventarioPayload) {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+}
+
+/* -------------------------------- Dashboard -------------------------------- */
+
+export function obtenerDashboard(desde?: string, hasta?: string) {
+  const query = construirQuery({ desde, hasta });
+  return request<{ ok: boolean; data: DashboardResumen }>(
+    `/dashboard${query ? `?${query}` : ''}`,
+  );
 }

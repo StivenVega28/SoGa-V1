@@ -10,6 +10,7 @@ import { KardexDialog } from '@/components/admin/KardexDialog';
 import { listarInventario } from '@/lib/api';
 import { formatearCOP } from '@/lib/dinero';
 import type { InventarioItem } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 const POR_PAGINA = 10;
 
@@ -114,7 +115,15 @@ export function AdminInventarioPage() {
 
               {!isLoading &&
                 items.map((item) => (
-                  <tr key={item.id} className="transition-colors hover:bg-secondary/30">
+                  <tr
+                    key={item.id}
+                    className={cn(
+                      'transition-colors',
+                      item.bajoMinimo
+                        ? 'bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/30 dark:hover:bg-rose-950/50'
+                        : 'hover:bg-secondary/30',
+                    )}
+                  >
                     <td className="px-3 py-2.5">
                       <span className="font-medium">{item.nombre}</span>
                       <span className="num block text-[11px] text-muted-foreground">{item.sku}</span>

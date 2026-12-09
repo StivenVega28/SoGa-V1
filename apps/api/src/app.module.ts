@@ -14,6 +14,7 @@ import { UsuariosModule } from './modules/usuarios/usuarios.module';
 import { ComprasModule } from './modules/compras/compras.module';
 import { VentasModule } from './modules/ventas/ventas.module';
 import { InventarioModule } from './modules/inventario/inventario.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { InventarioModule } from './modules/inventario/inventario.module';
     ComprasModule,
     VentasModule,
     InventarioModule,
+    DashboardModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: SesionGuard },

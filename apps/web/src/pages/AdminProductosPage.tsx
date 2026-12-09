@@ -65,6 +65,8 @@ export function AdminProductosPage() {
   function refrescar() {
     void queryClient.invalidateQueries({ queryKey: ['productos'] });
     void queryClient.invalidateQueries({ queryKey: ['categorias'] });
+    void queryClient.invalidateQueries({ queryKey: ['inventario'] });
+    void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
   }
 
   function abrirNuevo() {

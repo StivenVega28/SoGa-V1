@@ -315,3 +315,41 @@ export interface AjusteInventarioPayload {
   cantidad: number;
   nota?: string;
 }
+
+export interface DashboardStockBajoItem {
+  id: number;
+  sku: string;
+  nombre: string;
+  stock: number;
+  stockMinimo: number;
+}
+
+export interface DashboardResumen {
+  rango: { desde: string; hasta: string; previoDesde: string; previoHasta: string };
+  kpis: {
+    ventas: { total: string; cantidad: number; variacion: number | null } | null;
+    compras: { total: string; cantidad: number; variacion: number | null } | null;
+    stockBajo: { cantidad: number; productos: DashboardStockBajoItem[] } | null;
+    valorInventario: string | null;
+  };
+  alertas: {
+    productosSinImagen: number | null;
+    ventasBorrador: number | null;
+  };
+  recientes: {
+    ventas: Array<{
+      id: number;
+      fecha: string;
+      total: string;
+      estado: string;
+      cliente: string;
+    }>;
+    compras: Array<{
+      id: number;
+      fecha: string;
+      total: string;
+      proveedor: string;
+      lineas: number;
+    }>;
+  };
+}
