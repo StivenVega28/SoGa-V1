@@ -15,6 +15,13 @@ export class VentasController {
     return { ok: true, data, meta };
   }
 
+  @Get('opciones')
+  @Permisos('ventas')
+  async opciones(@Query('buscar') buscar?: string) {
+    const data = await this.ventas.opciones(buscar);
+    return { ok: true, data };
+  }
+
   @Get(':id')
   @Permisos('ventas')
   async obtener(@Param('id', ParseIntPipe) id: number) {

@@ -45,6 +45,16 @@ export interface VentaDetalleSalida extends Omit<VentaSalida, 'items'> {
   }>;
 }
 
+export interface OpcionVentaSalida {
+  id: number;
+  sku: string;
+  nombre: string;
+  precio: string;
+  stock: number;
+  stockMinimo: number;
+  bajoMinimo: boolean;
+}
+
 @Injectable()
 export class VentasService {
   constructor(private readonly prisma: PrismaService) {}
@@ -91,6 +101,55 @@ export class VentasService {
     });
     if (!venta) throw new NotFoundException('Venta no encontrada.');
     return this.toSalidaDetalle(venta);
+  }
+
+  /**
+   * Productos disponibles para el formulario de venta.
+   *
+   * Devuelve precio y stock, pero no el costo: un vendedor necesita vender
+   * sin acceso al margen del negocio. Requiere permiso de ventas.
+   */
+  async opciones(buscar?: string): Promise<OpcionVentaSalida[]> {
+    const texto = buscar?.trim().slice(0, 100);
+
+    const productos = await this.prisma.producto.findMany({
+      where: {
+        eliminadoEn: null,
+        activo: true,
+        ...(texto
+          ? {
+              OR: [
+                { nombre: { contains: texto } },
+                { sku: { contains: texto } },
+                { categoria: { nombre: { contains: texto } } },
+              ],
+            }
+          : {}),
+      },
+      select: { id: true, sku: true, nombre: true, precio: true, stockMinimo: true },
+      orderBy: { nombre: 'asc' },
+      take: 100,
+    });
+
+    const stock = await this.prisma.$transaction((tx) =>
+      stockPorProducto(
+        tx,
+        productos.map((producto) => producto.id),
+      ),
+    );
+
+    return productos.map((producto) => {
+      const actual = stock.get(producto.id) ?? 0;
+      return {
+        id: producto.id,
+        sku: producto.sku,
+        nombre: producto.nombre,
+        precio: producto.precio.toFixed(2),
+        stock: actual,
+        stockMinimo: producto.stockMinimo,
+        bajoMinimo: actual <= producto.stockMinimo,
+      };
+    });
   }
 
   /**

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { expo } from '@better-auth/expo';
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -17,10 +18,15 @@ export class AuthService {
     }
 
     const baseURL = config.get<string>('BETTER_AUTH_URL') ?? 'http://localhost:3001';
-    const trustedOrigins = (config.get<string>('CORS_ORIGIN') ?? 'http://localhost:5173')
-      .split(',')
-      .map((origin) => origin.trim())
-      .filter(Boolean);
+    const trustedOrigins = [
+      ...(config.get<string>('CORS_ORIGIN') ?? 'http://localhost:5173')
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+      // Esquema propio de la app móvil (Expo). El plugin de Expo añade
+      // `exp://` automáticamente en desarrollo.
+      'soga://',
+    ];
 
     // Better Auth se conecta al esquema de Prisma en español: las opciones `fields`
     // mapean los nombres internos en inglés (userId, expiresAt, email…) a las
@@ -30,6 +36,7 @@ export class AuthService {
       basePath: '/api/auth',
       secret,
       trustedOrigins,
+      plugins: [expo()],
       advanced: {
         ipAddress: {
           ipAddressHeaders: ['x-forwarded-for'],
