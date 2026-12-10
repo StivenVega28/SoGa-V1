@@ -13,6 +13,7 @@ import { ClientesModule } from './modules/clientes/clientes.module';
 import { UsuariosModule } from './modules/usuarios/usuarios.module';
 import { ComprasModule } from './modules/compras/compras.module';
 import { VentasModule } from './modules/ventas/ventas.module';
+import { CotizacionesModule } from './modules/cotizaciones/cotizaciones.module';
 import { InventarioModule } from './modules/inventario/inventario.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 
@@ -29,6 +30,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
     UsuariosModule,
     ComprasModule,
     VentasModule,
+    CotizacionesModule,
     InventarioModule,
     DashboardModule,
   ],

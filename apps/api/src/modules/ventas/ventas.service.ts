@@ -163,9 +163,20 @@ export class VentasService {
    * 4. Crea la venta (estado `CONFIRMADA`), sus detalles y un movimiento `SALIDA` por línea.
    */
   async crear(dto: CrearVentaDto): Promise<VentaDetalleSalida> {
+    return this.prisma.$transaction((tx) => this.crearEnTransaccion(tx, dto));
+  }
+
+  /**
+   * Núcleo de la venta, reutilizable dentro de otra transacción (por ejemplo,
+   * al convertir una cotización en venta). No abre una transacción propia.
+   */
+  async crearEnTransaccion(
+    tx: Prisma.TransactionClient,
+    dto: CrearVentaDto,
+  ): Promise<VentaDetalleSalida> {
     this.validarSinDuplicados(dto.items);
 
-    const cliente = await this.prisma.cliente.findFirst({
+    const cliente = await tx.cliente.findFirst({
       where: { id: dto.clienteId, eliminadoEn: null },
       select: { id: true },
     });
@@ -173,89 +184,87 @@ export class VentasService {
 
     const productoIds = [...new Set(dto.items.map((item) => item.productoId))];
 
-    return this.prisma.$transaction(async (tx) => {
-      // Bloqueo primero: la lectura de stock posterior verá un estado consistente.
-      await bloquearProductos(tx, productoIds);
+    // Bloqueo primero: la lectura de stock posterior verá un estado consistente.
+    await bloquearProductos(tx, productoIds);
 
-      const productos = await tx.producto.findMany({
-        where: { id: { in: productoIds }, eliminadoEn: null },
-        select: { id: true, nombre: true, precio: true, costo: true, activo: true },
-      });
-      const porId = new Map(productos.map((producto) => [producto.id, producto]));
-      for (const item of dto.items) {
-        const producto = porId.get(item.productoId);
-        if (!producto) throw new NotFoundException('Uno de los productos no existe.');
-        if (!producto.activo) {
-          throw new BadRequestException(`El producto "${producto.nombre}" está inactivo.`);
-        }
-      }
-
-      // Regla de negocio clave: no se puede vender más de lo que hay en inventario.
-      const stock = await stockPorProducto(tx, productoIds);
-      for (const item of dto.items) {
-        const disponible = stock.get(item.productoId) ?? 0;
-        if (disponible < item.cantidad) {
-          const producto = porId.get(item.productoId)!;
-          throw new ConflictException(
-            `Stock insuficiente para "${producto.nombre}" (disponible: ${disponible}).`,
-          );
-        }
-      }
-
-      const emitidaEn = dto.emitidaEn ? new Date(dto.emitidaEn) : new Date();
-      let subtotal = new Prisma.Decimal(0);
-      const lineas = dto.items.map((item) => {
-        const producto = porId.get(item.productoId)!;
-        // Si la línea no trae precio, se usa el precio de venta del producto.
-        const precioUnitario = item.precioUnitario
-          ? new Prisma.Decimal(item.precioUnitario)
-          : producto.precio;
-        const totalLinea = precioUnitario.mul(item.cantidad);
-        subtotal = subtotal.add(totalLinea);
-        return { item, producto, precioUnitario, totalLinea };
-      });
-
-      const total = subtotal; // impuesto en 0 por ahora.
-
-      const venta = await tx.venta.create({
-        data: {
-          clienteId: dto.clienteId,
-          emitidaEn,
-          subtotal,
-          impuesto: new Prisma.Decimal(0),
-          total,
-          estado: 'CONFIRMADA',
-          notas: dto.notas?.trim() || null,
-          items: {
-            create: lineas.map((linea) => ({
-              productoId: linea.item.productoId,
-              cantidad: linea.item.cantidad,
-              precioUnitario: linea.precioUnitario,
-              totalLinea: linea.totalLinea,
-            })),
-          },
-        },
-        include: INCLUDE_VENTA_DETALLE,
-      });
-
-      for (const linea of lineas) {
-        // La SALIDA descuenta el stock derivado. Se guarda el costo actual del producto
-        // como `costoUnitario` para poder calcular el costo de venta (COGS) después.
-        await tx.movimientoInventario.create({
-          data: {
-            productoId: linea.item.productoId,
-            tipo: 'SALIDA',
-            cantidad: linea.item.cantidad,
-            costoUnitario: linea.producto.costo,
-            tipoReferencia: 'venta',
-            referenciaId: venta.id,
-            ocurridoEn: emitidaEn,
-          },
-        });
-      }
-
-      return this.toSalidaDetalle(venta);
+    const productos = await tx.producto.findMany({
+      where: { id: { in: productoIds }, eliminadoEn: null },
+      select: { id: true, nombre: true, precio: true, costo: true, activo: true },
     });
+    const porId = new Map(productos.map((producto) => [producto.id, producto]));
+    for (const item of dto.items) {
+      const producto = porId.get(item.productoId);
+      if (!producto) throw new NotFoundException('Uno de los productos no existe.');
+      if (!producto.activo) {
+        throw new BadRequestException(`El producto "${producto.nombre}" está inactivo.`);
+      }
+    }
+
+    // Regla de negocio clave: no se puede vender más de lo que hay en inventario.
+    const stock = await stockPorProducto(tx, productoIds);
+    for (const item of dto.items) {
+      const disponible = stock.get(item.productoId) ?? 0;
+      if (disponible < item.cantidad) {
+        const producto = porId.get(item.productoId)!;
+        throw new ConflictException(
+          `Stock insuficiente para "${producto.nombre}" (disponible: ${disponible}).`,
+        );
+      }
+    }
+
+    const emitidaEn = dto.emitidaEn ? new Date(dto.emitidaEn) : new Date();
+    let subtotal = new Prisma.Decimal(0);
+    const lineas = dto.items.map((item) => {
+      const producto = porId.get(item.productoId)!;
+      // Si la línea no trae precio, se usa el precio de venta del producto.
+      const precioUnitario = item.precioUnitario
+        ? new Prisma.Decimal(item.precioUnitario)
+        : producto.precio;
+      const totalLinea = precioUnitario.mul(item.cantidad);
+      subtotal = subtotal.add(totalLinea);
+      return { item, producto, precioUnitario, totalLinea };
+    });
+
+    const total = subtotal; // impuesto en 0 por ahora.
+
+    const venta = await tx.venta.create({
+      data: {
+        clienteId: dto.clienteId,
+        emitidaEn,
+        subtotal,
+        impuesto: new Prisma.Decimal(0),
+        total,
+        estado: 'CONFIRMADA',
+        notas: dto.notas?.trim() || null,
+        items: {
+          create: lineas.map((linea) => ({
+            productoId: linea.item.productoId,
+            cantidad: linea.item.cantidad,
+            precioUnitario: linea.precioUnitario,
+            totalLinea: linea.totalLinea,
+          })),
+        },
+      },
+      include: INCLUDE_VENTA_DETALLE,
+    });
+
+    for (const linea of lineas) {
+      // La SALIDA descuenta el stock derivado. Se guarda el costo actual del producto
+      // como `costoUnitario` para poder calcular el costo de venta (COGS) después.
+      await tx.movimientoInventario.create({
+        data: {
+          productoId: linea.item.productoId,
+          tipo: 'SALIDA',
+          cantidad: linea.item.cantidad,
+          costoUnitario: linea.producto.costo,
+          tipoReferencia: 'venta',
+          referenciaId: venta.id,
+          ocurridoEn: emitidaEn,
+        },
+      });
+    }
+
+    return this.toSalidaDetalle(venta);
   }
 
   private validarSinDuplicados(items: Array<{ productoId: number }>) {

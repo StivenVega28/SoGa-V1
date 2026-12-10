@@ -24,10 +24,9 @@ enum EstadoVenta {
 }
 
 enum EstadoCotizacion {
-  BORRADOR
-  ENVIADA
-  ACEPTADA
-  RECHAZADA
+  PENDIENTE
+  VENDIDA
+  ANULADA
 }
 
 model Rol {
@@ -264,6 +263,7 @@ model Venta {
   actualizadoEn DateTime   @default(now()) @updatedAt @map("actualizado_en")
   cliente       Cliente    @relation(fields: [clienteId], references: [id])
   items         DetalleVenta[]
+  cotizacion    Cotizacion?
 
   @@index([clienteId])
   @@map("ventas")
@@ -288,14 +288,18 @@ model Cotizacion {
   id            Int              @id @default(autoincrement())
   clienteId     Int              @map("cliente_id")
   emitidaEn     DateTime         @map("emitida_en")
+  validaHasta   DateTime?        @map("valida_hasta")
   subtotal      Decimal          @db.Decimal(12, 2)
   impuesto      Decimal          @db.Decimal(12, 2)
   total         Decimal          @db.Decimal(12, 2)
-  estado        EstadoCotizacion @default(BORRADOR)
+  estado        EstadoCotizacion @default(PENDIENTE)
+  notas         String?          @db.Text
+  ventaId       Int?             @unique @map("venta_id")
   eliminadoEn   DateTime?        @map("eliminado_en")
   creadoEn      DateTime         @default(now()) @map("creado_en")
   actualizadoEn DateTime         @default(now()) @updatedAt @map("actualizado_en")
   cliente       Cliente          @relation(fields: [clienteId], references: [id])
+  venta         Venta?           @relation(fields: [ventaId], references: [id])
   items         DetalleCotizacion[]
 
   @@index([clienteId])
