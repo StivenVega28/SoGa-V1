@@ -91,6 +91,13 @@ export default function ResumenScreen() {
             onPress={() => router.push('/venta/nueva')}
           />
         ) : null}
+        {tienePermiso(perfil, 'cotizaciones') ? (
+          <Accion
+            icono="document-text-outline"
+            titulo="Cotizar"
+            onPress={() => router.push('/cotizacion/nueva')}
+          />
+        ) : null}
         {tienePermiso(perfil, 'clientes') ? (
           <Accion
             icono="people-outline"

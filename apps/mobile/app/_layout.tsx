@@ -35,6 +35,14 @@ export default function RootLayout() {
             options={{ headerShown: true, title: 'Nueva venta' }}
           />
           <Stack.Screen name="venta/[id]" options={{ headerShown: true, title: 'Venta' }} />
+          <Stack.Screen
+            name="cotizacion/nueva"
+            options={{ headerShown: true, title: 'Nueva cotización' }}
+          />
+          <Stack.Screen
+            name="cotizacion/[id]"
+            options={{ headerShown: true, title: 'Cotización' }}
+          />
         </Stack>
       </QueryClientProvider>
     </SafeAreaProvider>

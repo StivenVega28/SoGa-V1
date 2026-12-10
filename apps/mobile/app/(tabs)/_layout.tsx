@@ -17,6 +17,7 @@ export default function TabLayout() {
 
   const cargandoPerfil = perfilQuery.isLoading;
   const puedeVentas = cargandoPerfil || tienePermiso(perfil, 'ventas');
+  const puedeCotizaciones = cargandoPerfil || tienePermiso(perfil, 'cotizaciones');
   const puedeClientes = cargandoPerfil || tienePermiso(perfil, 'clientes');
   const puedeInventario = cargandoPerfil || tienePermiso(perfil, 'inventario');
 
@@ -52,6 +53,20 @@ export default function TabLayout() {
           href: puedeVentas ? undefined : null,
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="receipt-outline" color={typeof color === 'string' ? color : colores.textoSuave} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="cotizaciones"
+        options={{
+          title: 'Cotizaciones',
+          href: puedeCotizaciones ? undefined : null,
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons
+              name="document-text-outline"
+              color={typeof color === 'string' ? color : colores.textoSuave}
+              size={size}
+            />
           ),
         }}
       />

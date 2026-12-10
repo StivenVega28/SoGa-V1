@@ -18,6 +18,9 @@ Módulo móvil de SoGa para **ventas y clientes en campo**, construido con React
 | Resumen | KPIs del periodo, alertas de stock y últimas ventas según permisos. |
 | Ventas | Listado con búsqueda, paginación y detalle. |
 | Nueva venta | Cliente, productos, cantidades, notas y confirmación. |
+| Cotizaciones | Listado con filtros por estado (pendientes, vendidas, anuladas). |
+| Nueva cotización | Cliente, fechas, productos y notas. No descuenta stock. |
+| Detalle cotización | Ítems, totales y acciones para marcar como vendida o anular. |
 | Clientes | Búsqueda y acciones de llamar/escribir. |
 | Stock | Inventario con resaltado de productos bajo mínimo (solo con permiso `inventario`). |
 | Perfil | Rol, permisos, versión y cierre de sesión. |
@@ -88,7 +91,8 @@ npm run export:ios -w @soga/mobile
 
 ## Pendientes
 
-- Cotizaciones: el backend aún no expone el módulo (el modelo Prisma existe). Cuando esté, se agrega la pantalla reutilizando el flujo de venta.
+- Edición de cotizaciones mientras siguen pendientes.
+- PDF de la cotización para compartir con el cliente.
 - Escaneo de códigos de barras (`expo-camera`).
 - Offline con SQLite y cola de sincronización (no requerido por ahora).
 - Builds de tienda con EAS (`eas build`), TestFlight y Play interno.

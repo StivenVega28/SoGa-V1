@@ -1,5 +1,8 @@
 import type {
   Cliente,
+  Cotizacion,
+  CotizacionDetalle,
+  CotizacionPayload,
   DashboardResumen,
   InventarioItem,
   MetaPaginacion,
@@ -7,6 +10,7 @@ import type {
   Respuesta,
   RespuestaLista,
   Venta,
+  VentaDeCotizacion,
   VentaDetalle,
   VentaPayload,
 } from '@soga/shared';
@@ -115,6 +119,46 @@ export interface OpcionVenta {
 
 export function listarOpcionesVenta(buscar?: string): Promise<Respuesta<OpcionVenta[]>> {
   return peticion<Respuesta<OpcionVenta[]>>(`/ventas/opciones${query({ buscar })}`);
+}
+
+/* ------------------------------- Cotizaciones ------------------------------ */
+
+export interface FiltrosCotizaciones {
+  buscar?: string;
+  estado?: string;
+  pagina?: number;
+  porPagina?: number;
+}
+
+export function listarCotizaciones(
+  filtros: FiltrosCotizaciones = {},
+): Promise<RespuestaLista<Cotizacion>> {
+  return peticion<RespuestaLista<Cotizacion>>(`/cotizaciones${query(filtros)}`);
+}
+
+export function obtenerCotizacion(id: number): Promise<Respuesta<CotizacionDetalle>> {
+  return peticion<Respuesta<CotizacionDetalle>>(`/cotizaciones/${id}`);
+}
+
+export function crearCotizacion(
+  payload: CotizacionPayload,
+): Promise<Respuesta<CotizacionDetalle>> {
+  return peticion<Respuesta<CotizacionDetalle>>('/cotizaciones', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function venderCotizacion(id: number): Promise<Respuesta<VentaDeCotizacion>> {
+  return peticion<Respuesta<VentaDeCotizacion>>(`/cotizaciones/${id}/vender`, {
+    method: 'POST',
+  });
+}
+
+export function anularCotizacion(id: number): Promise<Respuesta<CotizacionDetalle>> {
+  return peticion<Respuesta<CotizacionDetalle>>(`/cotizaciones/${id}/anular`, {
+    method: 'PATCH',
+  });
 }
 
 /* --------------------------------- Clientes -------------------------------- */
