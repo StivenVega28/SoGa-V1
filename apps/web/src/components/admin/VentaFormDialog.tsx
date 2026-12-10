@@ -5,9 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ApiError, crearVenta, listarClientes, listarInventario } from '@/lib/api';
+import { ApiError, crearVenta, listarClientes, listarOpcionesVenta } from '@/lib/api';
 import { formatearCOP, totalLineas } from '@/lib/dinero';
-import type { InventarioItem } from '@/lib/types';
+import type { OpcionVenta } from '@/lib/types';
 
 interface Props {
   abierto: boolean;
@@ -37,14 +37,15 @@ export function VentaFormDialog({ abierto, onAbiertoChange, onGuardado }: Props)
     queryFn: () => listarClientes({ porPagina: 100 }),
     enabled: abierto,
   });
-  const { data: inventarioData } = useQuery({
-    queryKey: ['inventario', 'opciones'],
-    queryFn: () => listarInventario({ porPagina: 100 }),
+  const { data: productosData } = useQuery({
+    queryKey: ['opciones-venta'],
+    queryFn: () => listarOpcionesVenta(),
     enabled: abierto,
+    staleTime: 30_000,
   });
 
   const clientes = clientesData?.data ?? [];
-  const inventario = inventarioData?.data ?? [];
+  const productos = productosData?.data ?? [];
 
   useEffect(() => {
     if (!abierto) return;
@@ -59,7 +60,7 @@ export function VentaFormDialog({ abierto, onAbiertoChange, onGuardado }: Props)
     );
   }
 
-  function alSeleccionarProducto(indice: number, productoId: string, inventarioLista: InventarioItem[]) {
+  function alSeleccionarProducto(indice: number, productoId: string, inventarioLista: OpcionVenta[]) {
     const producto = inventarioLista.find((item) => String(item.id) === productoId);
     setItems((prev) =>
       prev.map((linea, i) => {
@@ -84,7 +85,7 @@ export function VentaFormDialog({ abierto, onAbiertoChange, onGuardado }: Props)
   const total = totalLineas(items.map((linea) => ({ cantidad: linea.cantidad, monto: linea.precioUnitario })));
 
   function stockDe(productoId: string): number {
-    return inventario.find((item) => String(item.id) === productoId)?.stock ?? 0;
+    return productos.find((item) => String(item.id) === productoId)?.stock ?? 0;
   }
 
   async function guardar(event: FormEvent<HTMLFormElement>) {
@@ -113,7 +114,7 @@ export function VentaFormDialog({ abierto, onAbiertoChange, onGuardado }: Props)
       // Validación de stock en el cliente solo como ayuda visual: el backend la
       // vuelve a validar con bloqueo de fila y es la fuente de verdad.
       if (cantidad > stockDe(linea.productoId)) {
-        const producto = inventario.find((item) => String(item.id) === linea.productoId);
+        const producto = productos.find((item) => String(item.id) === linea.productoId);
         setError(`No hay stock suficiente para "${producto?.nombre ?? 'el producto'}" (disponible: ${stockDe(linea.productoId)}).`);
         return;
       }
@@ -192,10 +193,10 @@ export function VentaFormDialog({ abierto, onAbiertoChange, onGuardado }: Props)
                     <select
                       className={CLASE_SELECT}
                       value={linea.productoId}
-                      onChange={(e) => alSeleccionarProducto(indice, e.target.value, inventario)}
+                      onChange={(e) => alSeleccionarProducto(indice, e.target.value, productos)}
                     >
                       <option value="">Selecciona…</option>
-                      {inventario.map((producto) => (
+                      {productos.map((producto) => (
                         <option key={producto.id} value={producto.id}>
                           {producto.sku} · {producto.nombre} ({producto.stock} disp.)
                         </option>

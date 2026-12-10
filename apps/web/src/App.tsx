@@ -18,6 +18,7 @@ import { AdminUsuariosPage } from '@/pages/AdminUsuariosPage';
 import { AdminRolesPage } from '@/pages/AdminRolesPage';
 import { AdminComprasPage } from '@/pages/AdminComprasPage';
 import { AdminVentasPage } from '@/pages/AdminVentasPage';
+import { AdminCotizacionesPage } from '@/pages/AdminCotizacionesPage';
 import { AdminInventarioPage } from '@/pages/AdminInventarioPage';
 
 const queryClient = new QueryClient({
@@ -64,6 +65,7 @@ export default function App() {
               <Route path="roles" element={<AdminRolesPage />} />
               <Route path="compras" element={<AdminComprasPage />} />
               <Route path="ventas" element={<AdminVentasPage />} />
+              <Route path="cotizaciones" element={<AdminCotizacionesPage />} />
               <Route path="inventario" element={<AdminInventarioPage />} />
             </Route>
           </Route>

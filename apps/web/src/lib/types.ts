@@ -278,6 +278,68 @@ export interface VentaPayload {
   items: VentaItemPayload[];
 }
 
+/* ------------------------------- Cotizaciones ------------------------------ */
+
+export type EstadoCotizacion = 'PENDIENTE' | 'VENDIDA' | 'ANULADA';
+
+export interface Cotizacion {
+  id: number;
+  cliente: { id: number; nombre: string; apellido: string | null };
+  emitidaEn: string;
+  validaHasta: string | null;
+  subtotal: string;
+  impuesto: string;
+  total: string;
+  estado: EstadoCotizacion;
+  notas: string | null;
+  items: number;
+  ventaId: number | null;
+}
+
+export interface CotizacionItem {
+  id: number;
+  productoId: number;
+  sku: string;
+  producto: string;
+  cantidad: number;
+  precioUnitario: string;
+  totalLinea: string;
+}
+
+export interface CotizacionDetalle extends Omit<Cotizacion, 'items'> {
+  items: CotizacionItem[];
+}
+
+export interface CotizacionItemPayload {
+  productoId: number;
+  cantidad: number;
+  precioUnitario?: string;
+}
+
+export interface CotizacionPayload {
+  clienteId: number;
+  emitidaEn?: string;
+  validaHasta?: string;
+  notas?: string;
+  items: CotizacionItemPayload[];
+}
+
+export interface VentaDeCotizacion {
+  cotizacionId: number;
+  venta: VentaDetalle;
+}
+
+/** Producto disponible para vender o cotizar (sin costo). */
+export interface OpcionVenta {
+  id: number;
+  sku: string;
+  nombre: string;
+  precio: string;
+  stock: number;
+  stockMinimo: number;
+  bajoMinimo: boolean;
+}
+
 /* ------------------------------- Inventario ------------------------------- */
 
 export interface InventarioItem {

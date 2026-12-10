@@ -42,7 +42,7 @@ const NAV: NavItem[] = [
   { to: '/admin/compras', label: 'Compras', icon: ShoppingCart, permiso: 'compras' },
   { to: '/admin/inventario', label: 'Inventario', icon: Boxes, permiso: 'inventario' },
   { to: '/admin/ventas', label: 'Ventas', icon: Receipt, permiso: 'ventas' },
-  { to: '/admin/cotizaciones', label: 'Cotizaciones', icon: FileText, permiso: 'cotizaciones', pronto: true },
+  { to: '/admin/cotizaciones', label: 'Cotizaciones', icon: FileText, permiso: 'cotizaciones' },
 ];
 
 export function AdminLayout() {

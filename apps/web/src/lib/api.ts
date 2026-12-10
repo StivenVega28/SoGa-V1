@@ -8,11 +8,15 @@ import type {
   CompraDetalle,
   CompraPayload,
   ContactPayload,
+  Cotizacion,
+  CotizacionDetalle,
+  CotizacionPayload,
   DashboardResumen,
   FeaturedResponse,
   InventarioItem,
   Kardex,
   MetaPaginacion,
+  OpcionVenta,
   PerfilResponse,
   ProductoAdmin,
   ProductoPayload,
@@ -23,6 +27,7 @@ import type {
   Usuario,
   UsuarioPayload,
   Venta,
+  VentaDeCotizacion,
   VentaDetalle,
   VentaPayload,
 } from './types';
@@ -334,6 +339,53 @@ export function crearVenta(payload: VentaPayload) {
   return request<{ ok: boolean; data: VentaDetalle }>('/ventas', {
     method: 'POST',
     body: JSON.stringify(payload),
+  });
+}
+
+export function listarOpcionesVenta(buscar?: string) {
+  const query = construirQuery({ buscar });
+  return request<{ ok: boolean; data: OpcionVenta[] }>(
+    `/ventas/opciones${query ? `?${query}` : ''}`,
+  );
+}
+
+/* ------------------------------- Cotizaciones ------------------------------ */
+
+export interface FiltrosCotizaciones {
+  buscar?: string;
+  estado?: string;
+  clienteId?: number;
+  pagina?: number;
+  porPagina?: number;
+}
+
+export function listarCotizaciones(filtros: FiltrosCotizaciones = {}) {
+  const query = construirQuery(filtros);
+  return request<{ ok: boolean; data: Cotizacion[]; meta: MetaPaginacion }>(
+    `/cotizaciones${query ? `?${query}` : ''}`,
+  );
+}
+
+export function obtenerCotizacion(id: number) {
+  return request<{ ok: boolean; data: CotizacionDetalle }>(`/cotizaciones/${id}`);
+}
+
+export function crearCotizacion(payload: CotizacionPayload) {
+  return request<{ ok: boolean; data: CotizacionDetalle }>('/cotizaciones', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function venderCotizacion(id: number) {
+  return request<{ ok: boolean; data: VentaDeCotizacion }>(`/cotizaciones/${id}/vender`, {
+    method: 'POST',
+  });
+}
+
+export function anularCotizacion(id: number) {
+  return request<{ ok: boolean; data: CotizacionDetalle }>(`/cotizaciones/${id}/anular`, {
+    method: 'PATCH',
   });
 }
 
