@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import nodemailer, { type Transporter } from 'nodemailer';
 
@@ -42,6 +42,11 @@ export class MailerService {
 
   async enviar(correo: Correo): Promise<void> {
     if (!this.transporter) {
+      if (process.env.NODE_ENV === 'production') {
+        throw new ServiceUnavailableException(
+          'El envío de correo no está configurado. Define SMTP_HOST y sus credenciales.',
+        );
+      }
       this.logger.warn(
         `[correo de desarrollo] Para: ${correo.to} · ${correo.subject}\n${correo.text}`,
       );
