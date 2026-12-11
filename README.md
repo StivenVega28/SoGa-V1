@@ -629,3 +629,114 @@ módulos a los que puede acceder, separados por coma (o el valor especial `todos
 
 En la página de productos se agregó un botón **"Nueva categoría"** que crea una categoría desde el
 panel (usa el endpoint `POST /api/categorias`, rol `Administrador`).
+
+---
+
+## 14. Despliegue en producción (Docker + Caddy)
+
+### Requisitos
+
+- Docker Engine 24+ y Docker Compose v2.
+- Dominio con registro DNS A/AAAA apuntando al servidor.
+- Puertos 80 y 443 abiertos. Caddy gestiona el certificado TLS automáticamente.
+
+### Variables
+
+Usa el `.env` de la raíz (no se sube al repo):
+
+```env
+DB_PASSWORD=CAMBIA_ESTA_CLAVE
+BETTER_AUTH_SECRET=CAMBIA_POR_UN_SECRETO_DE_AL_MENOS_32_CARACTERES
+BETTER_AUTH_URL=https://soga.tudominio.com
+CORS_ORIGIN=https://soga.tudominio.com
+DOMAIN=soga.tudominio.com
+
+ADMIN_EMAIL=admin@tudominio.com
+ADMIN_PASSWORD=CAMBIA_ESTA_CLAVE_ADMIN
+
+# Correo (recuperación de contraseña y notificaciones)
+SMTP_HOST=smtp.tudominio.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=no-reply@tudominio.com
+SMTP_PASS=CAMBIA_ESTA_CLAVE_SMTP
+SMTP_FROM=SoGa <no-reply@tudominio.com>
+```
+
+Genera el secreto con `openssl rand -hex 32`. Si la contraseña de MySQL tiene caracteres
+especiales, codifícalos para la URL (`@` → `%40`).
+
+### Levantar
+
+```bash
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+- `migrate` aplica las migraciones de Prisma y termina.
+- `app` arranca solo si las migraciones y MySQL están sanos.
+- `caddy` publica el sitio en 80/443 con TLS automático.
+
+### Crear el administrador
+
+```bash
+docker compose -f docker-compose.prod.yml --profile tools run --rm seed
+```
+
+Crea los roles y el administrador con `ADMIN_EMAIL` / `ADMIN_PASSWORD`. No carga productos,
+clientes ni proveedores de demostración.
+
+### Verificar
+
+```bash
+curl -fsS https://soga.tudominio.com/api/salud
+docker compose -f docker-compose.prod.yml ps
+docker compose -f docker-compose.prod.yml logs -f app
+```
+
+La API valida las variables al arrancar y falla con un mensaje claro si falta algo.
+En producción los logs son JSON (Pino) y las credenciales se redactan.
+
+### Backups
+
+```bash
+chmod +x scripts/backup-db.sh
+./scripts/backup-db.sh
+
+# Cron sugerido (2:00 a. m.)
+# 0 2 * * * cd /opt/soga && ./scripts/backup-db.sh >> /var/log/soga-backup.log 2>&1
+```
+
+Restaurar:
+
+```bash
+gunzip -c backups/soga-AAAAMMDD-HHMMSS.sql.gz \
+  | docker compose -f docker-compose.prod.yml exec -T mysql \
+      sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"'
+```
+
+Guarda los backups fuera del servidor y define retención (`BACKUP_RETENTION_DAYS`, 14 por defecto).
+
+### Actualizar
+
+```bash
+git pull
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+Haz un backup antes de actualizar. Las migraciones se aplican solas.
+
+### App móvil
+
+```env
+EXPO_PUBLIC_API_URL=https://soga.tudominio.com
+```
+
+Luego genera el build con EAS cuando configures la firma y el proyecto en Expo.
+
+### Notas
+
+- `docker-compose.yml` (sin `.prod`) es solo la base de datos para desarrollo.
+- En producción no se usa `database/SoGa.sql`: el esquema lo crean las migraciones de Prisma.
+- La base no expone el puerto 3306 al host; solo existe en la red interna de Compose.
+- Para pruebas locales con `DOMAIN=localhost`, Caddy usa su CA interna; el navegador pedirá
+  confiar en el certificado.

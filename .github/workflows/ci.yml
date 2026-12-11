@@ -50,3 +50,13 @@ jobs:
 
       - name: Auditoría de dependencias de producción
         run: npm run audit:prod
+
+      - name: Validar Compose de producción
+        env:
+          DB_PASSWORD: test-password
+          BETTER_AUTH_SECRET: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+          BETTER_AUTH_URL: https://soga.example.com
+          CORS_ORIGIN: https://soga.example.com
+          ADMIN_PASSWORD: test-admin-1234
+          DOMAIN: soga.example.com
+        run: docker compose -f docker-compose.prod.yml config > /dev/null

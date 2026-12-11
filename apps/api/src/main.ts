@@ -5,12 +5,17 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { toNodeHandler } from 'better-auth/node';
+import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { AuthService } from './modules/auth/auth.service';
 
 async function bootstrap() {
   // El parser de body de Nest se desactiva: Better Auth necesita la petición cruda.
-  const app = await NestFactory.create(AppModule, { bodyParser: false });
+  const app = await NestFactory.create(AppModule, {
+    bufferLogs: true,
+    bodyParser: false,
+  });
+  app.useLogger(app.get(Logger));
 
   app.enableCors({
     origin: process.env.CORS_ORIGIN?.split(',') ?? ['http://localhost:5173'],
@@ -67,12 +72,13 @@ async function bootstrap() {
 
   const port = Number(process.env.API_PORT) || 3001;
   await app.listen(port);
-  // eslint-disable-next-line no-console
-  console.log(
-    servirWeb
-      ? `[SoGa] Producción en http://localhost:${port}`
-      : `[SoGa API] http://localhost:${port}/api`,
-  );
+  app
+    .get(Logger)
+    .log(
+      servirWeb
+        ? `[SoGa] Producción en http://localhost:${port}`
+        : `[SoGa API] http://localhost:${port}/api`,
+    );
 }
 
 void bootstrap();

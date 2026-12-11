@@ -1,0 +1,17 @@
+node_modules
+**/node_modules
+dist
+**/dist
+.git
+.github
+apps/mobile/.expo
+apps/mobile/android
+apps/mobile/ios
+backups
+*.log
+.env
+.env.local
+.env.*.local
+coverage
+.vscode
+.idea

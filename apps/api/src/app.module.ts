@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { LoggerModule } from 'nestjs-pino';
 import { MailModule } from './common/mailer.module';
+import { validarEnv } from './config/validar-env';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { SesionGuard } from './modules/auth/guards/sesion.guard';
@@ -19,10 +21,38 @@ import { AuditoriaModule } from './modules/auditoria/auditoria.module';
 import { AuditoriaInterceptor } from './modules/auditoria/auditoria.interceptor';
 import { InventarioModule } from './modules/inventario/inventario.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { SaludModule } from './modules/salud/salud.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, envFilePath: ['.env', '../../.env'] }),
+    LoggerModule.forRoot({
+      pinoHttp: {
+        level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
+        autoLogging: {
+          ignore: (req) => req.url === '/api/salud',
+        },
+        redact: {
+          paths: [
+            'req.headers.authorization',
+            'req.headers.cookie',
+            'res.headers["set-cookie"]',
+          ],
+          censor: '[redactado]',
+        },
+        transport:
+          process.env.NODE_ENV === 'production'
+            ? undefined
+            : {
+                target: 'pino-pretty',
+                options: { singleLine: true, colorize: true, translateTime: 'SYS:standard' },
+              },
+      },
+    }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: ['.env', '../../.env'],
+      validate: validarEnv,
+    }),
     MailModule,
     PrismaModule,
     AuthModule,
@@ -38,6 +68,7 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
     InventarioModule,
     DashboardModule,
     AuditoriaModule,
+    SaludModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: SesionGuard },

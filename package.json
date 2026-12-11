@@ -21,6 +21,7 @@
     "audit:prod": "npm audit --omit=dev --audit-level=high",
     "prisma:generate": "npm run prisma:generate -w @soga/api",
     "prisma:deploy": "npm run prisma:deploy -w @soga/api",
+    "prisma:seed:prod": "npm run prisma:seed:prod -w @soga/api",
     "db:push": "npm run prisma:push -w @soga/api"
   },
   "engines": {
