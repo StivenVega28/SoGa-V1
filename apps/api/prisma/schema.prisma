@@ -27,6 +27,7 @@ enum EstadoCotizacion {
   PENDIENTE
   VENDIDA
   ANULADA
+  VENCIDA
 }
 
 model Rol {

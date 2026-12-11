@@ -6,7 +6,11 @@ function crearServicio() {
   const prisma: any = {
     cliente: { findFirst: jest.fn() },
     producto: { findMany: jest.fn() },
-    cotizacion: { create: jest.fn() },
+    cotizacion: {
+      create: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
+    detalleCotizacion: { deleteMany: jest.fn() },
     $transaction: jest.fn(),
   };
   const ventas: any = { crearEnTransaccion: jest.fn() };
@@ -135,6 +139,60 @@ describe('CotizacionesService', () => {
     prisma.$transaction.mockImplementation((callback: any) => callback(tx));
 
     await expect(servicio.vender(5)).rejects.toThrow('ya fue vendida');
+    expect(ventas.crearEnTransaccion).not.toHaveBeenCalled();
+  });
+
+  it('edita una cotización pendiente y reemplaza sus líneas', async () => {
+    const { prisma, ventas, servicio } = crearServicio();
+    prisma.cliente.findFirst.mockResolvedValue({ id: 1 });
+    prisma.producto.findMany.mockResolvedValue([
+      { id: 10, nombre: 'Silla', precio: new Prisma.Decimal('100.00'), activo: true },
+    ]);
+
+    const tx: any = {
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 5 }]),
+      cotizacion: {
+        findUnique: jest.fn().mockResolvedValue({ estado: 'PENDIENTE', eliminadoEn: null }),
+        update: jest.fn().mockImplementation(({ data }: any) => cotizacionCreada(data)),
+      },
+      detalleCotizacion: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    };
+    prisma.$transaction.mockImplementation((callback: any) => callback(tx));
+
+    const resultado = await servicio.actualizar(5, {
+      clienteId: 1,
+      items: [{ productoId: 10, cantidad: 2 }],
+    });
+
+    expect(resultado.total).toBe('200.00');
+    expect(tx.detalleCotizacion.deleteMany).toHaveBeenCalledWith({
+      where: { cotizacionId: 5 },
+    });
+    expect(tx.cotizacion.update).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 5 } }),
+    );
+    expect(ventas.crearEnTransaccion).not.toHaveBeenCalled();
+  });
+
+  it('no vende una cotización vencida', async () => {
+    const { prisma, ventas, servicio } = crearServicio();
+    const tx: any = {
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 5 }]),
+      cotizacion: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 5,
+          estado: 'VENCIDA',
+          eliminadoEn: null,
+          clienteId: 1,
+          notas: null,
+          items: [],
+        }),
+        update: jest.fn(),
+      },
+    };
+    prisma.$transaction.mockImplementation((callback: any) => callback(tx));
+
+    await expect(servicio.vender(5)).rejects.toThrow('vencida');
     expect(ventas.crearEnTransaccion).not.toHaveBeenCalled();
   });
 });

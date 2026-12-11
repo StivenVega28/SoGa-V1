@@ -25,6 +25,7 @@ const FILTROS = [
   { valor: 'PENDIENTE', etiqueta: 'Pendientes' },
   { valor: 'VENDIDA', etiqueta: 'Vendidas' },
   { valor: 'ANULADA', etiqueta: 'Anuladas' },
+  { valor: 'VENCIDA', etiqueta: 'Vencidas' },
 ] as const;
 
 export default function CotizacionesScreen() {
@@ -136,9 +137,11 @@ function FilaCotizacion({ cotizacion }: { cotizacion: Cotizacion }) {
   const tono =
     cotizacion.estado === 'VENDIDA'
       ? 'exito'
-      : cotizacion.estado === 'ANULADA'
-        ? 'neutro'
-        : 'aviso';
+      : cotizacion.estado === 'VENCIDA'
+        ? 'peligro'
+        : cotizacion.estado === 'ANULADA'
+          ? 'neutro'
+          : 'aviso';
 
   return (
     <Pressable

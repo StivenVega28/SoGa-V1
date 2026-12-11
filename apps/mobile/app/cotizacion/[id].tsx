@@ -91,9 +91,11 @@ export default function CotizacionDetalleScreen() {
   const tono =
     cotizacion.estado === 'VENDIDA'
       ? 'exito'
-      : cotizacion.estado === 'ANULADA'
-        ? 'neutro'
-        : 'aviso';
+      : cotizacion.estado === 'VENCIDA'
+        ? 'peligro'
+        : cotizacion.estado === 'ANULADA'
+          ? 'neutro'
+          : 'aviso';
 
   return (
     <Pantalla refrescando={consulta.isRefetching} onRefrescar={() => void consulta.refetch()}>
@@ -149,6 +151,12 @@ export default function CotizacionDetalleScreen() {
             <Text style={styles.notas}>{cotizacion.notas}</Text>
           </Tarjeta>
         </>
+      ) : null}
+
+      {cotizacion.estado === 'VENCIDA' ? (
+        <Text style={styles.aviso}>
+          Esta cotización venció y ya no puede venderse. Crea una nueva o anula esta.
+        </Text>
       ) : null}
 
       {cotizacion.estado === 'PENDIENTE' ? (

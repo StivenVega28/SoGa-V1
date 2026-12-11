@@ -15,7 +15,7 @@ import {
 } from '@/lib/api';
 import { formatearCOP } from '@/lib/dinero';
 import { tienePermiso } from '@/lib/permisos';
-import type { EstadoCotizacion } from '@/lib/types';
+import type { CotizacionDetalle, EstadoCotizacion } from '@/lib/types';
 
 const POR_PAGINA = 10;
 
@@ -23,6 +23,7 @@ const VARIANTE_ESTADO: Record<EstadoCotizacion, 'entry' | 'warning' | 'neutral'>
   PENDIENTE: 'warning',
   VENDIDA: 'entry',
   ANULADA: 'neutral',
+  VENCIDA: 'warning',
 };
 
 const CLASE_SELECT =
@@ -37,6 +38,7 @@ export function AdminCotizacionesPage() {
   const [pagina, setPagina] = useState(1);
 
   const [formAbierto, setFormAbierto] = useState(false);
+  const [cotizacionEditar, setCotizacionEditar] = useState<CotizacionDetalle | null>(null);
   const [detalleAbierto, setDetalleAbierto] = useState(false);
   const [detalleId, setDetalleId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -116,7 +118,13 @@ export function AdminCotizacionesPage() {
             vendidas.
           </p>
         </div>
-        <Button onClick={() => setFormAbierto(true)} size="sm">
+        <Button
+          onClick={() => {
+            setCotizacionEditar(null);
+            setFormAbierto(true);
+          }}
+          size="sm"
+        >
           <Plus className="size-4" />
           Nueva cotización
         </Button>
@@ -161,6 +169,7 @@ export function AdminCotizacionesPage() {
             <option value="PENDIENTE">Pendientes</option>
             <option value="VENDIDA">Vendidas</option>
             <option value="ANULADA">Anuladas</option>
+            <option value="VENCIDA">Vencidas</option>
           </select>
         </div>
         <Button type="submit" variant="outline" size="sm">
@@ -299,7 +308,11 @@ export function AdminCotizacionesPage() {
 
       <CotizacionFormDialog
         abierto={formAbierto}
-        onAbiertoChange={setFormAbierto}
+        cotizacion={cotizacionEditar}
+        onAbiertoChange={(abierto) => {
+          setFormAbierto(abierto);
+          if (!abierto) setCotizacionEditar(null);
+        }}
         onGuardado={refrescar}
       />
       <CotizacionDetalleDialog
@@ -307,6 +320,11 @@ export function AdminCotizacionesPage() {
         onAbiertoChange={setDetalleAbierto}
         cotizacionId={detalleId}
         onCambio={refrescar}
+        onEditar={(cotizacion) => {
+          setDetalleAbierto(false);
+          setCotizacionEditar(cotizacion);
+          setFormAbierto(true);
+        }}
       />
     </div>
   );

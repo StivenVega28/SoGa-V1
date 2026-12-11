@@ -19,7 +19,18 @@ const INCLUDE_COTIZACION = {
 type CotizacionLista = Prisma.CotizacionGetPayload<{ include: typeof INCLUDE_COTIZACION }>;
 
 const INCLUDE_COTIZACION_DETALLE = {
-  cliente: { select: { id: true, nombre: true, apellido: true } },
+  cliente: {
+    select: {
+      id: true,
+      nombre: true,
+      apellido: true,
+      nit: true,
+      ciudad: true,
+      telefono: true,
+      correo: true,
+      direccion: true,
+    },
+  },
   venta: { select: { id: true } },
   items: {
     include: { producto: { select: { id: true, sku: true, nombre: true } } },
@@ -31,7 +42,16 @@ type CotizacionDetalle = Prisma.CotizacionGetPayload<{ include: typeof INCLUDE_C
 
 export interface CotizacionSalida {
   id: number;
-  cliente: { id: number; nombre: string; apellido: string | null };
+  cliente: {
+    id: number;
+    nombre: string;
+    apellido: string | null;
+    nit?: string;
+    ciudad?: string;
+    telefono?: string;
+    correo?: string;
+    direccion?: string;
+  };
   emitidaEn: Date;
   validaHasta: Date | null;
   subtotal: string;
@@ -70,6 +90,37 @@ function diaLocal(fecha: Date): number {
   return new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate()).getTime();
 }
 
+function inicioDelDia(fecha = new Date()): Date {
+  return new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
+}
+
+function formatoCOP(valor: string): string {
+  const [entero, decimales = '00'] = valor.split('.');
+  return `$ ${entero.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${decimales.padEnd(2, '0').slice(0, 2)}`;
+}
+
+function formatoFecha(fecha: Date): string {
+  return fecha.toLocaleDateString('es-CO', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
+function escaparHtml(valor: string | null | undefined): string {
+  return (valor ?? '').replace(
+    /[&<>"']/g,
+    (caracter) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[caracter]!,
+  );
+}
+
 @Injectable()
 export class CotizacionesService {
   constructor(
@@ -78,6 +129,7 @@ export class CotizacionesService {
   ) {}
 
   async listar(query: ListarCotizacionesQuery) {
+    await this.marcarVencidas();
     const pagina = query.pagina ?? 1;
     const porPagina = query.porPagina ?? 20;
     const buscar = query.buscar?.trim();
@@ -127,6 +179,7 @@ export class CotizacionesService {
   }
 
   async obtener(id: number): Promise<CotizacionDetalleSalida> {
+    await this.marcarVencidas();
     const cotizacion = await this.prisma.cotizacion.findFirst({
       where: { id, eliminadoEn: null },
       include: INCLUDE_COTIZACION_DETALLE,
@@ -140,6 +193,88 @@ export class CotizacionesService {
    * descuenta cuando la cotización se marca como vendida.
    */
   async crear(dto: CrearCotizacionDto): Promise<CotizacionDetalleSalida> {
+    const preparada = await this.prepararCotizacion(dto);
+
+    const cotizacion = await this.prisma.cotizacion.create({
+      data: {
+        clienteId: preparada.clienteId,
+        emitidaEn: preparada.emitidaEn,
+        validaHasta: preparada.validaHasta,
+        subtotal: preparada.subtotal,
+        impuesto: new Prisma.Decimal(0),
+        total: preparada.subtotal,
+        estado: 'PENDIENTE',
+        notas: preparada.notas,
+        items: {
+          create: preparada.lineas.map((linea) => ({
+            productoId: linea.item.productoId,
+            cantidad: linea.item.cantidad,
+            precioUnitario: linea.precioUnitario,
+            totalLinea: linea.totalLinea,
+          })),
+        },
+      },
+      include: INCLUDE_COTIZACION_DETALLE,
+    });
+
+    return this.toSalidaDetalle(cotizacion);
+  }
+
+  /**
+   * Edita una cotización pendiente y recalcula los totales en el servidor.
+   * Bloquea la fila para que no se edite mientras otro usuario la vende.
+   */
+  async actualizar(id: number, dto: CrearCotizacionDto): Promise<CotizacionDetalleSalida> {
+    const preparada = await this.prepararCotizacion(dto);
+
+    return this.prisma.$transaction(async (tx) => {
+      const bloqueo = await tx.$queryRaw<Array<{ id: number }>>`
+        SELECT id FROM cotizaciones WHERE id = ${id} FOR UPDATE
+      `;
+      if (bloqueo.length === 0) throw new NotFoundException('Cotización no encontrada.');
+
+      const actual = await tx.cotizacion.findUnique({
+        where: { id },
+        select: { estado: true, eliminadoEn: true },
+      });
+      if (!actual || actual.eliminadoEn) {
+        throw new NotFoundException('Cotización no encontrada.');
+      }
+      if (actual.estado === 'VENCIDA') {
+        throw new ConflictException('La cotización está vencida y no puede editarse.');
+      }
+      if (actual.estado !== 'PENDIENTE') {
+        throw new BadRequestException('Solo se pueden editar cotizaciones pendientes.');
+      }
+
+      await tx.detalleCotizacion.deleteMany({ where: { cotizacionId: id } });
+      const actualizada = await tx.cotizacion.update({
+        where: { id },
+        data: {
+          clienteId: preparada.clienteId,
+          emitidaEn: preparada.emitidaEn,
+          validaHasta: preparada.validaHasta,
+          subtotal: preparada.subtotal,
+          impuesto: new Prisma.Decimal(0),
+          total: preparada.subtotal,
+          notas: preparada.notas,
+          items: {
+            create: preparada.lineas.map((linea) => ({
+              productoId: linea.item.productoId,
+              cantidad: linea.item.cantidad,
+              precioUnitario: linea.precioUnitario,
+              totalLinea: linea.totalLinea,
+            })),
+          },
+        },
+        include: INCLUDE_COTIZACION_DETALLE,
+      });
+
+      return this.toSalidaDetalle(actualizada);
+    });
+  }
+
+  private async prepararCotizacion(dto: CrearCotizacionDto) {
     this.validarSinDuplicados(dto.items);
 
     const cliente = await this.prisma.cliente.findFirst({
@@ -180,29 +315,14 @@ export class CotizacionesService {
       return { item, precioUnitario, totalLinea };
     });
 
-    const cotizacion = await this.prisma.cotizacion.create({
-      data: {
-        clienteId: dto.clienteId,
-        emitidaEn,
-        validaHasta,
-        subtotal,
-        impuesto: new Prisma.Decimal(0),
-        total: subtotal,
-        estado: 'PENDIENTE',
-        notas: dto.notas?.trim() || null,
-        items: {
-          create: lineas.map((linea) => ({
-            productoId: linea.item.productoId,
-            cantidad: linea.item.cantidad,
-            precioUnitario: linea.precioUnitario,
-            totalLinea: linea.totalLinea,
-          })),
-        },
-      },
-      include: INCLUDE_COTIZACION_DETALLE,
-    });
-
-    return this.toSalidaDetalle(cotizacion);
+    return {
+      clienteId: dto.clienteId,
+      emitidaEn,
+      validaHasta,
+      notas: dto.notas?.trim() || null,
+      subtotal,
+      lineas,
+    };
   }
 
   /**
@@ -210,6 +330,8 @@ export class CotizacionesService {
    * cabecera, detalle, movimientos de salida y cambio de estado son atómicos.
    */
   async vender(id: number): Promise<VentaDeCotizacionSalida> {
+    await this.marcarVencidas();
+
     return this.prisma.$transaction(async (tx) => {
       // Bloquea la cotización para que dos usuarios no la vendan a la vez.
       const bloqueo = await tx.$queryRaw<Array<{ id: number }>>`
@@ -226,6 +348,9 @@ export class CotizacionesService {
       }
       if (cotizacion.estado === 'VENDIDA') {
         throw new ConflictException('La cotización ya fue vendida.');
+      }
+      if (cotizacion.estado === 'VENCIDA') {
+        throw new ConflictException('La cotización está vencida y no puede venderse.');
       }
       if (cotizacion.estado !== 'PENDIENTE') {
         throw new BadRequestException('Solo se pueden vender cotizaciones pendientes.');
@@ -270,6 +395,136 @@ export class CotizacionesService {
     });
 
     return this.obtener(id);
+  }
+
+  /** Documento HTML listo para imprimir o guardar como PDF desde el navegador. */
+  async generarHtml(id: number): Promise<string> {
+    const cotizacion = await this.obtener(id);
+    const cliente = cotizacion.cliente;
+    const nombreCliente = `${cliente.nombre} ${cliente.apellido ?? ''}`.trim();
+    const estados: Record<string, string> = {
+      PENDIENTE: 'Pendiente',
+      VENDIDA: 'Vendida',
+      ANULADA: 'Anulada',
+      VENCIDA: 'Vencida',
+    };
+
+    const filas = cotizacion.items
+      .map(
+        (item) => `
+          <tr>
+            <td>${escaparHtml(item.producto)}<span class="sku">${escaparHtml(item.sku)}</span></td>
+            <td class="num">${item.cantidad}</td>
+            <td class="num">${formatoCOP(item.precioUnitario)}</td>
+            <td class="num">${formatoCOP(item.totalLinea)}</td>
+          </tr>`,
+      )
+      .join('');
+
+    return `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cotización #${cotizacion.id} · SoGa</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px; font-family: Arial, Helvetica, sans-serif; color: #14201c; background: #f6f7f5; }
+    .hoja { max-width: 820px; margin: 0 auto; background: #fff; border: 1px solid #dfe6e1; border-radius: 10px; padding: 32px; }
+    .cabecera { display: flex; justify-content: space-between; gap: 24px; border-bottom: 2px solid #0d6b5f; padding-bottom: 18px; }
+    .marca { font-size: 24px; font-weight: 800; color: #0d6b5f; letter-spacing: -0.5px; }
+    .marca small { display: block; font-size: 11px; font-weight: 500; color: #61716a; margin-top: 4px; letter-spacing: 0.3px; }
+    .titulo { text-align: right; }
+    .titulo h1 { margin: 0; font-size: 20px; }
+    .titulo p { margin: 4px 0 0; font-size: 12px; color: #61716a; }
+    .estado { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; background: #fffaeb; color: #b54708; }
+    .estado.vendida { background: #ecfdf3; color: #067647; }
+    .estado.anulada, .estado.vencida { background: #fef3f2; color: #b42318; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 22px 0; }
+    .bloque h2 { margin: 0 0 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: #61716a; }
+    .bloque p { margin: 2px 0; font-size: 12px; }
+    .cliente { font-size: 14px; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th { text-align: left; padding: 8px; background: #f4f7f5; border-bottom: 1px solid #dfe6e1; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: #61716a; }
+    td { padding: 8px; border-bottom: 1px solid #eef2ef; vertical-align: top; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .sku { display: block; font-size: 10px; color: #61716a; margin-top: 2px; }
+    .totales { margin-left: auto; width: 280px; margin-top: 16px; font-size: 12px; }
+    .totales div { display: flex; justify-content: space-between; padding: 4px 0; color: #61716a; }
+    .totales .total { border-top: 1px solid #dfe6e1; margin-top: 6px; padding-top: 8px; font-size: 15px; font-weight: 800; color: #14201c; }
+    .notas { margin-top: 22px; padding: 12px; border: 1px solid #dfe6e1; border-radius: 8px; font-size: 12px; color: #3c4a44; white-space: pre-wrap; }
+    .pie { margin-top: 26px; border-top: 1px solid #dfe6e1; padding-top: 12px; font-size: 10px; color: #61716a; text-align: center; }
+    .acciones { max-width: 820px; margin: 0 auto 16px; text-align: right; }
+    .acciones button { background: #0d6b5f; color: #fff; border: 0; border-radius: 8px; padding: 10px 18px; font-size: 13px; font-weight: 700; cursor: pointer; }
+    @media print { body { background: #fff; padding: 0; } .hoja { border: 0; border-radius: 0; } .no-print { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="acciones no-print"><button onclick="window.print()">Imprimir / Guardar PDF</button></div>
+  <main class="hoja">
+    <header class="cabecera">
+      <div class="marca">SoGa<small>Soluciones Garantizadas PS S.A.S. · Muebles para oficina y hogar</small></div>
+      <div class="titulo">
+        <h1>Cotización #${cotizacion.id}</h1>
+        <p>Emitida el ${formatoFecha(cotizacion.emitidaEn)}</p>
+        <p>${cotizacion.validaHasta ? `Válida hasta el ${formatoFecha(cotizacion.validaHasta)}` : 'Sin fecha de vencimiento'}</p>
+        <span class="estado ${cotizacion.estado.toLowerCase()}">${escaparHtml(estados[cotizacion.estado] ?? cotizacion.estado)}</span>
+      </div>
+    </header>
+
+    <section class="grid">
+      <div class="bloque">
+        <h2>Cliente</h2>
+        <p class="cliente">${escaparHtml(nombreCliente)}</p>
+        <p>${escaparHtml(cliente.nit)}</p>
+        <p>${escaparHtml(cliente.ciudad)}</p>
+        <p>${escaparHtml(cliente.direccion)}</p>
+      </div>
+      <div class="bloque">
+        <h2>Contacto</h2>
+        <p>${escaparHtml(cliente.telefono)}</p>
+        <p>${escaparHtml(cliente.correo)}</p>
+      </div>
+    </section>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th class="num">Cantidad</th>
+          <th class="num">Precio unitario</th>
+          <th class="num">Total</th>
+        </tr>
+      </thead>
+      <tbody>${filas}</tbody>
+    </table>
+
+    <div class="totales">
+      <div><span>Subtotal</span><span>${formatoCOP(cotizacion.subtotal)}</span></div>
+      <div><span>Impuesto</span><span>${formatoCOP(cotizacion.impuesto)}</span></div>
+      <div class="total"><span>Total</span><span>${formatoCOP(cotizacion.total)}</span></div>
+    </div>
+
+    ${cotizacion.notas ? `<div class="notas">${escaparHtml(cotizacion.notas)}</div>` : ''}
+
+    <footer class="pie">
+      Esta cotización no descuenta inventario. Se convierte en venta cuando el cliente la confirma.
+      ${cotizacion.ventaId ? `Venta asociada: #${cotizacion.ventaId}.` : ''}
+    </footer>
+  </main>
+</body>
+</html>`;
+  }
+
+  private async marcarVencidas(): Promise<void> {
+    await this.prisma.cotizacion.updateMany({
+      where: {
+        estado: 'PENDIENTE',
+        eliminadoEn: null,
+        validaHasta: { lt: inicioDelDia() },
+      },
+      data: { estado: 'VENCIDA' },
+    });
   }
 
   private validarSinDuplicados(items: Array<{ productoId: number }>) {

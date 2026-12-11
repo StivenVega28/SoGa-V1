@@ -284,11 +284,20 @@ export interface VentaPayload {
 
 /* ------------------------------- Cotizaciones ------------------------------ */
 
-export type EstadoCotizacion = 'PENDIENTE' | 'VENDIDA' | 'ANULADA';
+export type EstadoCotizacion = 'PENDIENTE' | 'VENDIDA' | 'ANULADA' | 'VENCIDA';
 
 export interface Cotizacion {
   id: number;
-  cliente: { id: number; nombre: string; apellido: string | null };
+  cliente: {
+    id: number;
+    nombre: string;
+    apellido: string | null;
+    nit?: string;
+    ciudad?: string;
+    telefono?: string;
+    correo?: string;
+    direccion?: string;
+  };
   emitidaEn: string;
   validaHasta: string | null;
   subtotal: string;

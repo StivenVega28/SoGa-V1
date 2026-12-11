@@ -408,6 +408,13 @@ export function crearCotizacion(payload: CotizacionPayload) {
   });
 }
 
+export function actualizarCotizacion(id: number, payload: CotizacionPayload) {
+  return request<{ ok: boolean; data: CotizacionDetalle }>(`/cotizaciones/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
 export function venderCotizacion(id: number) {
   return request<{ ok: boolean; data: VentaDeCotizacion }>(`/cotizaciones/${id}/vender`, {
     method: 'POST',

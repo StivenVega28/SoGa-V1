@@ -5,14 +5,21 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ApiError, crearCotizacion, listarClientes, listarOpcionesVenta } from '@/lib/api';
+import {
+  actualizarCotizacion,
+  ApiError,
+  crearCotizacion,
+  listarClientes,
+  listarOpcionesVenta,
+} from '@/lib/api';
 import { formatearCOP, totalLineas } from '@/lib/dinero';
-import type { OpcionVenta } from '@/lib/types';
+import type { CotizacionDetalle, OpcionVenta } from '@/lib/types';
 
 interface Props {
   abierto: boolean;
   onAbiertoChange: (abierto: boolean) => void;
   onGuardado: () => void;
+  cotizacion?: CotizacionDetalle | null;
 }
 
 interface Linea {
@@ -39,7 +46,19 @@ function sumarDias(fecha: string, dias: number): string {
   return fechaLocal(base);
 }
 
-export function CotizacionFormDialog({ abierto, onAbiertoChange, onGuardado }: Props) {
+function fechaParaInput(valor: string | null): string {
+  if (!valor) return '';
+  const fecha = new Date(valor);
+  if (Number.isNaN(fecha.getTime())) return '';
+  return fechaLocal(fecha);
+}
+
+export function CotizacionFormDialog({
+  abierto,
+  onAbiertoChange,
+  onGuardado,
+  cotizacion = null,
+}: Props) {
   const [clienteId, setClienteId] = useState('');
   const [emitidaEn, setEmitidaEn] = useState(fechaLocal(new Date()));
   const [validaHasta, setValidaHasta] = useState(sumarDias(fechaLocal(new Date()), 15));
@@ -65,14 +84,30 @@ export function CotizacionFormDialog({ abierto, onAbiertoChange, onGuardado }: P
 
   useEffect(() => {
     if (!abierto) return;
+    setError(null);
+
+    if (cotizacion) {
+      setClienteId(String(cotizacion.cliente.id));
+      setEmitidaEn(fechaParaInput(cotizacion.emitidaEn));
+      setValidaHasta(fechaParaInput(cotizacion.validaHasta));
+      setNotas(cotizacion.notas ?? '');
+      setItems(
+        cotizacion.items.map((item) => ({
+          productoId: String(item.productoId),
+          cantidad: String(item.cantidad),
+          precioUnitario: item.precioUnitario,
+        })),
+      );
+      return;
+    }
+
     const hoy = fechaLocal(new Date());
     setClienteId('');
     setEmitidaEn(hoy);
     setValidaHasta(sumarDias(hoy, 15));
     setNotas('');
     setItems([{ ...LINEA_VACIA }]);
-    setError(null);
-  }, [abierto]);
+  }, [abierto, cotizacion]);
 
   function actualizarLinea(indice: number, campo: keyof Linea, valor: string) {
     setItems((prev) =>
@@ -152,7 +187,7 @@ export function CotizacionFormDialog({ abierto, onAbiertoChange, onGuardado }: P
 
     setGuardando(true);
     try {
-      await crearCotizacion({
+      const payload = {
         clienteId: Number(clienteId),
         emitidaEn,
         validaHasta: validaHasta || undefined,
@@ -162,7 +197,14 @@ export function CotizacionFormDialog({ abierto, onAbiertoChange, onGuardado }: P
           cantidad: parseInt(linea.cantidad, 10),
           precioUnitario: linea.precioUnitario,
         })),
-      });
+      };
+
+      if (cotizacion) {
+        await actualizarCotizacion(cotizacion.id, payload);
+      } else {
+        await crearCotizacion(payload);
+      }
+
       onGuardado();
       onAbiertoChange(false);
     } catch (err) {
@@ -175,10 +217,14 @@ export function CotizacionFormDialog({ abierto, onAbiertoChange, onGuardado }: P
   return (
     <Dialog open={abierto} onOpenChange={onAbiertoChange}>
       <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
-        <DialogTitle>Nueva cotización</DialogTitle>
+        <DialogTitle>{cotizacion ? 'Editar cotización' : 'Nueva cotización'}</DialogTitle>
         <DialogDescription>
-          Queda en estado <strong>pendiente</strong> y no descuenta inventario. El stock se
-          descuenta cuando la marcas como vendida.
+          {cotizacion
+            ? 'Actualiza los datos mientras la cotización siga pendiente. Los totales se recalculan en el servidor.'
+            : 'Queda en estado '}
+          {!cotizacion && <strong>pendiente</strong>}
+          {!cotizacion &&
+            ' y no descuenta inventario. El stock se descuenta cuando la marcas como vendida.'}
         </DialogDescription>
 
         <form onSubmit={guardar} className="mt-2 space-y-4" noValidate>
@@ -338,7 +384,7 @@ export function CotizacionFormDialog({ abierto, onAbiertoChange, onGuardado }: P
             </Button>
             <Button type="submit" disabled={guardando}>
               {guardando && <Loader2 className="size-4 animate-spin" />}
-              Guardar cotización
+              {cotizacion ? 'Guardar cambios' : 'Guardar cotización'}
             </Button>
           </div>
         </form>

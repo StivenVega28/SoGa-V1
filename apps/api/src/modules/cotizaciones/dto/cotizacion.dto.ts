@@ -71,8 +71,8 @@ export class ListarCotizacionesQuery {
   clienteId?: number;
 
   @IsOptional()
-  @IsIn(['PENDIENTE', 'VENDIDA', 'ANULADA'])
-  estado?: 'PENDIENTE' | 'VENDIDA' | 'ANULADA';
+  @IsIn(['PENDIENTE', 'VENDIDA', 'ANULADA', 'VENCIDA'])
+  estado?: 'PENDIENTE' | 'VENDIDA' | 'ANULADA' | 'VENCIDA';
 
   @IsOptional()
   @Type(() => Number)

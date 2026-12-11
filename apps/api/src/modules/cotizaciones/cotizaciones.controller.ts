@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { Permisos } from '../auth/decorators/permisos.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CotizacionesService } from './cotizaciones.service';
@@ -15,10 +25,24 @@ export class CotizacionesController {
     return { ok: true, data, meta };
   }
 
+  @Get(':id/html')
+  @Permisos('cotizaciones')
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  async html(@Param('id', ParseIntPipe) id: number) {
+    return this.cotizaciones.generarHtml(id);
+  }
+
   @Get(':id')
   @Permisos('cotizaciones')
   async obtener(@Param('id', ParseIntPipe) id: number) {
     const data = await this.cotizaciones.obtener(id);
+    return { ok: true, data };
+  }
+
+  @Patch(':id')
+  @Roles('Administrador', 'Vendedor')
+  async actualizar(@Param('id', ParseIntPipe) id: number, @Body() dto: CrearCotizacionDto) {
+    const data = await this.cotizaciones.actualizar(id, dto);
     return { ok: true, data };
   }
 

@@ -7,19 +7,21 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Skeleton } from '@/components/ui/skeleton';
 import { anularCotizacion, ApiError, obtenerCotizacion, venderCotizacion } from '@/lib/api';
 import { formatearCOP } from '@/lib/dinero';
-import type { EstadoCotizacion } from '@/lib/types';
+import type { CotizacionDetalle, EstadoCotizacion } from '@/lib/types';
 
 interface Props {
   abierto: boolean;
   onAbiertoChange: (abierto: boolean) => void;
   cotizacionId: number | null;
   onCambio: () => void;
+  onEditar: (cotizacion: CotizacionDetalle) => void;
 }
 
 const VARIANTE_ESTADO: Record<EstadoCotizacion, 'entry' | 'warning' | 'neutral'> = {
   PENDIENTE: 'warning',
   VENDIDA: 'entry',
   ANULADA: 'neutral',
+  VENCIDA: 'warning',
 };
 
 export function CotizacionDetalleDialog({
@@ -27,6 +29,7 @@ export function CotizacionDetalleDialog({
   onAbiertoChange,
   cotizacionId,
   onCambio,
+  onEditar,
 }: Props) {
   const queryClient = useQueryClient();
   const [confirmandoVenta, setConfirmandoVenta] = useState(false);
@@ -171,6 +174,13 @@ export function CotizacionDetalleDialog({
               </div>
             )}
 
+            {cotizacion.estado === 'VENCIDA' && (
+              <div className="rounded-md border border-destructive/25 bg-destructive/10 px-3 py-2 text-[12px] text-destructive">
+                Esta cotización venció y ya no puede venderse. Crea una nueva con la fecha
+                actualizada o anula esta.
+              </div>
+            )}
+
             {error && (
               <p
                 role="alert"
@@ -207,6 +217,14 @@ export function CotizacionDetalleDialog({
                     <Button
                       type="button"
                       variant="outline"
+                      onClick={() => onEditar(cotizacion)}
+                      disabled={vender.isPending || anular.isPending}
+                    >
+                      Editar
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
                       onClick={() => {
                         const confirma = window.confirm(
                           `¿Anular la cotización #${cotizacionId}?\n\nNo se tocará el inventario.`,
@@ -228,7 +246,20 @@ export function CotizacionDetalleDialog({
           </>
         )}
 
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            {!isLoading && cotizacion && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() =>
+                  window.open(`/api/cotizaciones/${cotizacionId}/html`, '_blank', 'noopener')
+                }
+              >
+                Imprimir / PDF
+              </Button>
+            )}
+          </div>
           <Button type="button" variant="outline" onClick={() => onAbiertoChange(false)}>
             Cerrar
           </Button>

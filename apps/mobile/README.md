@@ -91,8 +91,7 @@ npm run export:ios -w @soga/mobile
 
 ## Pendientes
 
-- Edición de cotizaciones mientras siguen pendientes.
-- PDF de la cotización para compartir con el cliente.
+- Edición y PDF de cotizaciones desde el móvil (hoy disponibles en la web).
 - Escaneo de códigos de barras (`expo-camera`).
 - Offline con SQLite y cola de sincronización (no requerido por ahora).
 - Builds de tienda con EAS (`eas build`), TestFlight y Play interno.
