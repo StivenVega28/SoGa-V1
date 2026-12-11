@@ -2,12 +2,13 @@ import 'reflect-metadata';
 import fs from 'node:fs';
 import path from 'node:path';
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { toNodeHandler } from 'better-auth/node';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module';
 import { AuthService } from './modules/auth/auth.service';
+import { erroresValidacionEnEspanol } from './common/validacion-es';
 
 async function bootstrap() {
   // El parser de body de Nest se desactiva: Better Auth necesita la petición cruda.
@@ -67,6 +68,8 @@ async function bootstrap() {
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
+      exceptionFactory: (errors) =>
+        new BadRequestException(erroresValidacionEnEspanol(errors)),
     }),
   );
 
