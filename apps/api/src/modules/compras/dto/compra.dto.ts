@@ -72,3 +72,10 @@ export class ListarComprasQuery {
   @Max(100)
   porPagina?: number;
 }
+
+export class AnularCompraDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  motivo?: string;
+}

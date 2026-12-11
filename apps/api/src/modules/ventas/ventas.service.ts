@@ -29,6 +29,9 @@ export interface VentaSalida {
   impuesto: string;
   total: string;
   estado: string;
+  notas: string | null;
+  anuladaEn: Date | null;
+  motivoAnulacion: string | null;
   items: number;
 }
 
@@ -267,6 +270,72 @@ export class VentasService {
     return this.toSalidaDetalle(venta);
   }
 
+  /**
+   * Anula una venta confirmada y devuelve las unidades al inventario con
+   * movimientos `ANULACION`. Si la venta venía de una cotización, la deja
+   * nuevamente pendiente para que pueda volver a venderse.
+   */
+  async anular(id: number, motivo?: string): Promise<VentaDetalleSalida> {
+    return this.prisma.$transaction(async (tx) => {
+      const bloqueo = await tx.$queryRaw<Array<{ id: number }>>`
+        SELECT id FROM ventas WHERE id = ${id} FOR UPDATE
+      `;
+      if (bloqueo.length === 0) throw new NotFoundException('Venta no encontrada.');
+
+      const venta = await tx.venta.findUnique({
+        where: { id },
+        include: INCLUDE_VENTA_DETALLE,
+      });
+      if (!venta || venta.eliminadoEn) {
+        throw new NotFoundException('Venta no encontrada.');
+      }
+      if (venta.estado === 'ANULADA') {
+        throw new ConflictException('La venta ya está anulada.');
+      }
+      if (venta.estado !== 'CONFIRMADA') {
+        throw new BadRequestException('Solo se pueden anular ventas confirmadas.');
+      }
+
+      const productoIds = [...new Set(venta.items.map((item) => item.productoId))];
+      await bloquearProductos(tx, productoIds);
+
+      const ahora = new Date();
+      for (const item of venta.items) {
+        await tx.movimientoInventario.create({
+          data: {
+            productoId: item.productoId,
+            tipo: 'ANULACION',
+            cantidad: item.cantidad,
+            tipoReferencia: 'anulacion_venta',
+            referenciaId: venta.id,
+            nota: motivo?.trim() || null,
+            ocurridoEn: ahora,
+          },
+        });
+      }
+
+      await tx.venta.update({
+        where: { id },
+        data: {
+          estado: 'ANULADA',
+          anuladaEn: ahora,
+          motivoAnulacion: motivo?.trim() || null,
+        },
+      });
+
+      await tx.cotizacion.updateMany({
+        where: { ventaId: id },
+        data: { estado: 'PENDIENTE', ventaId: null },
+      });
+
+      const actualizada = await tx.venta.findUnique({
+        where: { id },
+        include: INCLUDE_VENTA_DETALLE,
+      });
+      return this.toSalidaDetalle(actualizada!);
+    });
+  }
+
   private validarSinDuplicados(items: Array<{ productoId: number }>) {
     const ids = items.map((item) => item.productoId);
     if (new Set(ids).size !== ids.length) {
@@ -283,6 +352,9 @@ export class VentasService {
       impuesto: venta.impuesto.toFixed(2),
       total: venta.total.toFixed(2),
       estado: venta.estado,
+      notas: venta.notas,
+      anuladaEn: venta.anuladaEn,
+      motivoAnulacion: venta.motivoAnulacion,
       items: venta._count.items,
     };
   }
@@ -297,6 +369,8 @@ export class VentasService {
       total: venta.total.toFixed(2),
       estado: venta.estado,
       notas: venta.notas,
+      anuladaEn: venta.anuladaEn,
+      motivoAnulacion: venta.motivoAnulacion,
       items: venta.items.map((item) => ({
         id: item.id,
         productoId: item.productoId,

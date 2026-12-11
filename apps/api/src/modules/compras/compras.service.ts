@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { bloquearProductos, stockPorProducto } from '../../common/stock.util';
@@ -27,6 +27,8 @@ export interface CompraSalida {
   total: string;
   compradoEn: Date;
   creadoEn: Date;
+  anuladaEn: Date | null;
+  motivoAnulacion: string | null;
   items: number;
 }
 
@@ -188,6 +190,73 @@ export class ComprasService {
     });
   }
 
+  /**
+   * Anula una compra y saca del inventario las unidades que había ingresado.
+   *
+   * No permite anular si esas unidades ya se vendieron (el stock quedaría
+   * negativo). Tampoco recalcula el costo promedio: revertir la historia de
+   * costos exige un recosteo completo, así que el costo se corrige con el
+   * siguiente ajuste o compra.
+   */
+  async anular(id: number, motivo?: string): Promise<CompraDetalleSalida> {
+    return this.prisma.$transaction(async (tx) => {
+      const bloqueo = await tx.$queryRaw<Array<{ id: number }>>`
+        SELECT id FROM compras WHERE id = ${id} FOR UPDATE
+      `;
+      if (bloqueo.length === 0) throw new NotFoundException('Compra no encontrada.');
+
+      const compra = await tx.compra.findUnique({
+        where: { id },
+        include: INCLUDE_COMPRA_DETALLE,
+      });
+      if (!compra) throw new NotFoundException('Compra no encontrada.');
+      if (compra.anuladaEn) throw new ConflictException('La compra ya está anulada.');
+
+      const productoIds = [...new Set(compra.detalles.map((detalle) => detalle.productoId))];
+      await bloquearProductos(tx, productoIds);
+
+      const stock = await stockPorProducto(tx, productoIds);
+      for (const detalle of compra.detalles) {
+        const disponible = stock.get(detalle.productoId) ?? 0;
+        if (disponible < detalle.cantidad) {
+          throw new ConflictException(
+            `No se puede anular: "${detalle.producto.nombre}" ya tiene unidades vendidas (stock actual: ${disponible}).`,
+          );
+        }
+      }
+
+      const ahora = new Date();
+      for (const detalle of compra.detalles) {
+        await tx.movimientoInventario.create({
+          data: {
+            productoId: detalle.productoId,
+            tipo: 'SALIDA',
+            cantidad: detalle.cantidad,
+            costoUnitario: detalle.costoUnitario,
+            tipoReferencia: 'anulacion_compra',
+            referenciaId: compra.id,
+            nota: motivo?.trim() || null,
+            ocurridoEn: ahora,
+          },
+        });
+      }
+
+      await tx.compra.update({
+        where: { id },
+        data: {
+          anuladaEn: ahora,
+          motivoAnulacion: motivo?.trim() || null,
+        },
+      });
+
+      const actualizada = await tx.compra.findUnique({
+        where: { id },
+        include: INCLUDE_COMPRA_DETALLE,
+      });
+      return this.toSalidaDetalle(actualizada!);
+    });
+  }
+
   private validarSinDuplicados(items: Array<{ productoId: number }>) {
     const ids = items.map((item) => item.productoId);
     if (new Set(ids).size !== ids.length) {
@@ -202,6 +271,8 @@ export class ComprasService {
       total: compra.total.toFixed(2),
       compradoEn: compra.compradoEn,
       creadoEn: compra.creadoEn,
+      anuladaEn: compra.anuladaEn,
+      motivoAnulacion: compra.motivoAnulacion,
       items: compra._count.detalles,
     };
   }
@@ -213,6 +284,8 @@ export class ComprasService {
       total: compra.total.toFixed(2),
       compradoEn: compra.compradoEn,
       creadoEn: compra.creadoEn,
+      anuladaEn: compra.anuladaEn,
+      motivoAnulacion: compra.motivoAnulacion,
       items: compra.detalles.map((detalle) => ({
         id: detalle.id,
         productoId: detalle.productoId,

@@ -336,10 +336,20 @@ Todo lo demás responde `401` sin sesión, y sin el permiso del módulo responde
 
 ## 11. Qué falta (roadmap)
 
-1. **Cotizaciones** — cabecera + detalle con conversión opcional a venta.
-2. **Anulaciones** — anular ventas/compras con movimiento inverso en el kardex.
-3. **Auditoría** — registro de cambios en las tablas principales.
-4. **Calidad** — `packages/shared`, tests, Swagger, Pino, CI.
+1. **Tests de integración/E2E** — los unitarios base ya existen; falta cubrir flujos con base de datos.
+2. **Despliegue** — contenedor de la app, TLS, backups, healthcheck, logs estructurados (Pino) y validación de variables al arrancar.
+3. **Cotizaciones** — edición mientras están pendientes, PDF, envío por correo y expiración automática.
+4. **Reportes** — ventas por periodo/vendedor, top productos, utilidad y exportaciones.
+5. **Decisiones de negocio** — impuestos (IVA), cartera/pagos y facturación electrónica DIAN si aplica.
+6. **Calidad** — Swagger/OpenAPI, code splitting, accesibilidad y revisión SEO de la landing.
+
+### Ya implementado
+
+- Cotizaciones con estados **PENDIENTE / VENDIDA / ANULADA** y conversión atómica a venta.
+- Anulación de ventas y compras con movimiento inverso de kardex.
+- Auditoría automática de mutaciones autenticadas (`/api/auditoria`).
+- Recuperación de contraseña por correo (SMTP o log en desarrollo).
+- Paquete compartido `packages/shared`, tests unitarios y CI en GitHub Actions.
 
 ---
 

@@ -208,6 +208,8 @@ model Compra {
   proveedorId Int             @map("proveedor_id")
   total       Decimal         @db.Decimal(12, 2)
   compradoEn  DateTime        @map("comprado_en")
+  anuladaEn   DateTime?       @map("anulada_en")
+  motivoAnulacion String?     @map("motivo_anulacion") @db.VarChar(255)
   creadoEn    DateTime        @default(now()) @map("creado_en")
   proveedor   Proveedor       @relation(fields: [proveedorId], references: [id])
   detalles    DetalleCompra[]
@@ -258,6 +260,8 @@ model Venta {
   total         Decimal    @db.Decimal(12, 2)
   estado        EstadoVenta @default(BORRADOR)
   notas         String?    @db.Text
+  anuladaEn     DateTime?  @map("anulada_en")
+  motivoAnulacion String?  @map("motivo_anulacion") @db.VarChar(255)
   eliminadoEn   DateTime?  @map("eliminado_en")
   creadoEn      DateTime   @default(now()) @map("creado_en")
   actualizadoEn DateTime   @default(now()) @updatedAt @map("actualizado_en")
@@ -336,14 +340,19 @@ model Mensaje {
 
 model Auditoria {
   id           Int      @id @default(autoincrement())
-  actorId      Int?     @map("actor_id")
+  actorId      String?  @map("actor_id") @db.VarChar(36)
+  actorCorreo  String?  @map("actor_correo") @db.VarChar(160)
   accion       String   @db.VarChar(80)
   entidad      String   @db.VarChar(80)
   entidadId    Int?     @map("entidad_id")
+  ip           String?  @db.VarChar(60)
+  metodo       String?  @db.VarChar(10)
+  ruta         String?  @db.VarChar(255)
   datosAntes   String?  @map("datos_antes") @db.Text
   datosDespues String?  @map("datos_despues") @db.Text
   creadoEn     DateTime @default(now()) @map("creado_en")
 
   @@index([entidad, entidadId])
+  @@index([creadoEn])
   @@map("auditoria")
 }

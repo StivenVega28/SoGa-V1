@@ -106,6 +106,13 @@ export function crearVenta(payload: VentaPayload): Promise<Respuesta<VentaDetall
   });
 }
 
+export function anularVenta(id: number, motivo?: string): Promise<Respuesta<VentaDetalle>> {
+  return peticion<Respuesta<VentaDetalle>>(`/ventas/${id}/anular`, {
+    method: 'POST',
+    body: JSON.stringify({ motivo }),
+  });
+}
+
 /** Productos disponibles para vender (sin costos). Requiere permiso de ventas. */
 export interface OpcionVenta {
   id: number;

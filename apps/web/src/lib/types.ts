@@ -218,6 +218,8 @@ export interface Compra {
   total: string;
   compradoEn: string;
   creadoEn: string;
+  anuladaEn: string | null;
+  motivoAnulacion: string | null;
   items: number;
 }
 
@@ -257,6 +259,8 @@ export interface Venta {
   impuesto: string;
   total: string;
   estado: string;
+  anuladaEn: string | null;
+  motivoAnulacion: string | null;
   items: number;
 }
 

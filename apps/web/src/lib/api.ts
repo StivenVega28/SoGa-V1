@@ -94,6 +94,23 @@ export function cerrarSesion() {
   return request<{ success: boolean }>('/auth/sign-out', { method: 'POST' });
 }
 
+export function solicitarRecuperacion(correo: string) {
+  return request<{ status: boolean; message: string }>('/auth/request-password-reset', {
+    method: 'POST',
+    body: JSON.stringify({
+      email: correo,
+      redirectTo: `${window.location.origin}/restablecer`,
+    }),
+  });
+}
+
+export function restablecerContrasenaConToken(token: string, nuevaContrasena: string) {
+  return request<{ status: boolean }>('/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ newPassword: nuevaContrasena, token }),
+  });
+}
+
 export function obtenerPerfil() {
   return request<PerfilResponse>('/perfil');
 }
@@ -314,6 +331,13 @@ export function crearCompra(payload: CompraPayload) {
   });
 }
 
+export function anularCompra(id: number, motivo?: string) {
+  return request<{ ok: boolean; data: CompraDetalle }>(`/compras/${id}/anular`, {
+    method: 'POST',
+    body: JSON.stringify({ motivo }),
+  });
+}
+
 /* --------------------------------- Ventas --------------------------------- */
 
 export interface FiltrosVentas {
@@ -339,6 +363,13 @@ export function crearVenta(payload: VentaPayload) {
   return request<{ ok: boolean; data: VentaDetalle }>('/ventas', {
     method: 'POST',
     body: JSON.stringify(payload),
+  });
+}
+
+export function anularVenta(id: number, motivo?: string) {
+  return request<{ ok: boolean; data: VentaDetalle }>(`/ventas/${id}/anular`, {
+    method: 'POST',
+    body: JSON.stringify({ motivo }),
   });
 }
 

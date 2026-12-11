@@ -1,9 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { obtenerVenta } from '@/lib/api';
+import { anularVenta, ApiError, obtenerPerfil, obtenerVenta } from '@/lib/api';
 import { formatearCOP } from '@/lib/dinero';
 
 interface Props {
@@ -13,13 +14,47 @@ interface Props {
 }
 
 export function VentaDetalleDialog({ abierto, onAbiertoChange, ventaId }: Props) {
+  const queryClient = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
+
   const { data, isLoading } = useQuery({
     queryKey: ['venta', ventaId],
     queryFn: () => obtenerVenta(ventaId!),
     enabled: abierto && ventaId !== null,
   });
 
+  const { data: perfilData } = useQuery({
+    queryKey: ['perfil'],
+    queryFn: obtenerPerfil,
+    staleTime: 60_000,
+    enabled: abierto,
+  });
+
   const venta = data?.data;
+  const esAdministrador = perfilData?.usuario?.rol === 'Administrador';
+
+  const anular = useMutation({
+    mutationFn: (motivo: string) => anularVenta(ventaId!, motivo),
+    onSuccess: () => {
+      setError(null);
+      void queryClient.invalidateQueries({ queryKey: ['venta', ventaId] });
+      void queryClient.invalidateQueries({ queryKey: ['ventas'] });
+      void queryClient.invalidateQueries({ queryKey: ['inventario'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['cotizaciones'] });
+    },
+    onError: (fallo) => {
+      setError(fallo instanceof ApiError ? fallo.message : 'No se pudo anular la venta.');
+    },
+  });
+
+  function confirmarAnulacion() {
+    const motivo = window.prompt(
+      'Motivo de la anulación (opcional). Se devolverá el stock al inventario:',
+    );
+    if (motivo === null) return;
+    anular.mutate(motivo);
+  }
 
   return (
     <Dialog open={abierto} onOpenChange={onAbiertoChange}>
@@ -41,8 +76,15 @@ export function VentaDetalleDialog({ abierto, onAbiertoChange, ventaId }: Props)
 
         {!isLoading && venta && (
           <>
-            <div className="flex items-center gap-2">
-              <Badge variant="entry">{venta.estado}</Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant={venta.estado === 'ANULADA' ? 'neutral' : 'entry'}>
+                {venta.estado}
+              </Badge>
+              {venta.anuladaEn && (
+                <span className="text-[12px] text-muted-foreground">
+                  Anulada el {new Date(venta.anuladaEn).toLocaleDateString('es-CO')}
+                </span>
+              )}
             </div>
 
             <div className="overflow-x-auto rounded-lg border border-border/60">
@@ -93,10 +135,38 @@ export function VentaDetalleDialog({ abierto, onAbiertoChange, ventaId }: Props)
                 {venta.notas}
               </p>
             )}
+
+            {venta.motivoAnulacion && (
+              <p className="rounded-sm border border-destructive/25 bg-destructive/10 px-3 py-2 text-[12px] text-destructive">
+                Motivo de anulación: {venta.motivoAnulacion}
+              </p>
+            )}
+
+            {error && (
+              <p
+                role="alert"
+                aria-live="polite"
+                className="rounded-sm border border-destructive/25 bg-destructive/10 px-3 py-2 text-[12px] text-destructive"
+              >
+                {error}
+              </p>
+            )}
           </>
         )}
 
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            {!isLoading && venta?.estado === 'CONFIRMADA' && esAdministrador && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={confirmarAnulacion}
+                disabled={anular.isPending}
+              >
+                Anular venta
+              </Button>
+            )}
+          </div>
           <Button type="button" variant="outline" onClick={() => onAbiertoChange(false)}>
             Cerrar
           </Button>

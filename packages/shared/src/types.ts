@@ -106,6 +106,8 @@ export interface Venta {
   impuesto: string;
   total: string;
   estado: string;
+  anuladaEn: string | null;
+  motivoAnulacion: string | null;
   items: number;
 }
 

@@ -1,21 +1,60 @@
 import { formatearCOP, formatearFecha } from '@soga/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
-import { Cargando, Insignia, MensajeError, Pantalla, Tarjeta } from '@/src/components/ui';
-import { obtenerVenta } from '@/src/lib/api';
+import {
+  Boton,
+  Cargando,
+  Insignia,
+  MensajeError,
+  Pantalla,
+  Tarjeta,
+} from '@/src/components/ui';
+import { anularVenta, obtenerVenta } from '@/src/lib/api';
+import { usePerfil } from '@/src/lib/hooks';
 import { colores, espacio } from '@/src/lib/tema';
 
 export default function VentaDetalleScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const ventaId = Number(id);
+  const queryClient = useQueryClient();
+  const perfilQuery = usePerfil();
 
   const consulta = useQuery({
     queryKey: ['venta', ventaId],
     queryFn: () => obtenerVenta(ventaId),
     enabled: Number.isFinite(ventaId) && ventaId > 0,
   });
+
+  const anular = useMutation({
+    mutationFn: () => anularVenta(ventaId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['venta', ventaId] });
+      void queryClient.invalidateQueries({ queryKey: ['ventas'] });
+      void queryClient.invalidateQueries({ queryKey: ['inventario'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['cotizaciones'] });
+      Alert.alert('Venta anulada', 'El stock volvió al inventario.');
+    },
+    onError: (fallo) => {
+      Alert.alert(
+        'No se pudo anular',
+        fallo instanceof Error ? fallo.message : 'Intenta de nuevo.',
+      );
+    },
+  });
+
+  function confirmarAnulacion() {
+    Alert.alert(
+      'Anular venta',
+      'Se devolverá el stock al inventario y la venta quedará anulada. ¿Continuar?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Anular', style: 'destructive', onPress: () => anular.mutate() },
+      ],
+    );
+  }
 
   if (consulta.isLoading) return <Cargando texto="Cargando venta…" />;
   if (consulta.isError || !consulta.data) {
@@ -75,6 +114,21 @@ export default function VentaDetalleScreen() {
             <Text style={styles.notas}>{venta.notas}</Text>
           </Tarjeta>
         </>
+      ) : null}
+
+      {venta.motivoAnulacion ? (
+        <Text style={styles.anulada}>Motivo de anulación: {venta.motivoAnulacion}</Text>
+      ) : null}
+
+      {venta.estado === 'CONFIRMADA' &&
+      perfilQuery.data?.usuario?.rol === 'Administrador' ? (
+        <Boton
+          titulo="Anular venta"
+          variante="secundario"
+          onPress={confirmarAnulacion}
+          cargando={anular.isPending}
+          style={styles.anular}
+        />
       ) : null}
     </Pantalla>
   );
@@ -186,5 +240,17 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colores.texto,
     lineHeight: 19,
+  },
+  anulada: {
+    marginTop: espacio.lg,
+    padding: espacio.md,
+    borderRadius: 10,
+    backgroundColor: colores.peligroSuave,
+    color: colores.peligro,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  anular: {
+    marginTop: espacio.lg,
   },
 });

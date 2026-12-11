@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
 import { Permisos } from '../auth/decorators/permisos.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { CrearCompraDto, ListarComprasQuery } from './dto/compra.dto';
+import { AnularCompraDto, CrearCompraDto, ListarComprasQuery } from './dto/compra.dto';
 import { ComprasService } from './compras.service';
 
 @Controller('compras')
@@ -26,6 +26,16 @@ export class ComprasController {
   @Roles('Administrador')
   async crear(@Body() dto: CrearCompraDto) {
     const data = await this.compras.crear(dto);
+    return { ok: true, data };
+  }
+
+  @Post(':id/anular')
+  @Roles('Administrador')
+  async anular(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: AnularCompraDto,
+  ) {
+    const data = await this.compras.anular(id, dto.motivo);
     return { ok: true, data };
   }
 }

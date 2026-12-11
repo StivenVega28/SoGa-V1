@@ -54,8 +54,7 @@ export class CrearVentaDto {
   items!: LineaVentaDto[];
 }
 
-export class ListarVentasQuery {
-  @IsOptional()
+export class ListarVentasQuery {  @IsOptional()
   @IsString()
   @MaxLength(100)
   buscar?: string;
@@ -82,4 +81,11 @@ export class ListarVentasQuery {
   @Min(1)
   @Max(100)
   porPagina?: number;
+}
+
+export class AnularVentaDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  motivo?: string;
 }

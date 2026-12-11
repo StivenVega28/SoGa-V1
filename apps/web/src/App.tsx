@@ -10,6 +10,8 @@ import { SiteFooter } from '@/components/landing/SiteFooter';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { RutaProtegida } from '@/components/admin/RutaProtegida';
 import { LoginPage } from '@/pages/LoginPage';
+import { RecuperarPage } from '@/pages/RecuperarPage';
+import { RestablecerPage } from '@/pages/RestablecerPage';
 import { AdminInicioPage } from '@/pages/AdminInicioPage';
 import { AdminProductosPage } from '@/pages/AdminProductosPage';
 import { AdminProveedoresPage } from '@/pages/AdminProveedoresPage';
@@ -54,6 +56,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/recuperar" element={<RecuperarPage />} />
+          <Route path="/restablecer" element={<RestablecerPage />} />
 
           <Route element={<RutaProtegida />}>
             <Route path="/admin" element={<AdminLayout />}>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Eye, Plus, Search } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -112,7 +113,12 @@ export function AdminComprasPage() {
               {!isLoading &&
                 compras.map((compra) => (
                   <tr key={compra.id} className="transition-colors hover:bg-secondary/30">
-                    <td className="num px-3 py-2.5 text-muted-foreground">#{compra.id}</td>
+                    <td className="px-3 py-2.5">
+                      <span className="num flex items-center gap-2 text-muted-foreground">
+                        #{compra.id}
+                        {compra.anuladaEn && <Badge variant="neutral">ANULADA</Badge>}
+                      </span>
+                    </td>
                     <td className="px-3 py-2.5 text-muted-foreground">
                       {new Date(compra.compradoEn).toLocaleDateString('es-CO')}
                     </td>

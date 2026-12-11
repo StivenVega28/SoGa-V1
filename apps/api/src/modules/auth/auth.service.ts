@@ -4,6 +4,7 @@ import { expo } from '@better-auth/expo';
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { PrismaService } from '../../prisma/prisma.service';
+import { MailerService } from '../../common/mailer.service';
 
 @Injectable()
 export class AuthService {
@@ -11,7 +12,11 @@ export class AuthService {
 
   private readonly logger = new Logger(AuthService.name);
 
-  constructor(config: ConfigService, prisma: PrismaService) {
+  constructor(
+    config: ConfigService,
+    prisma: PrismaService,
+    private readonly mailer: MailerService,
+  ) {
     const secret = config.get<string>('BETTER_AUTH_SECRET');
     if (!secret || secret.length < 32) {
       throw new Error('BETTER_AUTH_SECRET debe existir y tener al menos 32 caracteres.');
@@ -48,6 +53,33 @@ export class AuthService {
         disableSignUp: true,
         minPasswordLength: 10,
         maxPasswordLength: 128,
+        resetPasswordTokenExpiresIn: 60 * 60,
+        sendResetPassword: async ({ user, token }) => {
+          const webUrl = (
+            config.get<string>('WEB_URL') ??
+            config.get<string>('CORS_ORIGIN') ??
+            'http://localhost:3001'
+          )
+            .split(',')[0]
+            .trim()
+            .replace(/\/$/, '');
+          const enlace = `${webUrl}/restablecer?token=${encodeURIComponent(token)}`;
+
+          await this.mailer.enviar({
+            to: user.email,
+            subject: 'Restablece tu contraseña de SoGa',
+            text: [
+              `Hola ${user.name ?? ''},`,
+              '',
+              'Recibimos una solicitud para restablecer tu contraseña.',
+              'El enlace es válido por 1 hora:',
+              enlace,
+              '',
+              'Si no fuiste tú, ignora este mensaje.',
+            ].join('\n'),
+            html: `<p>Hola ${user.name ?? ''},</p><p>Recibimos una solicitud para restablecer tu contraseña. El enlace es válido por 1 hora:</p><p><a href="${enlace}">Restablecer contraseña</a></p><p>Si no fuiste tú, ignora este mensaje.</p>`,
+          });
+        },
       },
       session: {
         modelName: 'sesion',
@@ -106,6 +138,8 @@ export class AuthService {
         max: 100,
         customRules: {
           '/sign-in/email': { window: 60, max: 5 },
+          '/request-password-reset': { window: 60, max: 3 },
+          '/reset-password': { window: 60, max: 5 },
         },
       },
     }) as unknown as ReturnType<typeof betterAuth>;
