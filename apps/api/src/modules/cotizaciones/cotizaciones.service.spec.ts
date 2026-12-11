@@ -8,13 +8,15 @@ function crearServicio() {
     producto: { findMany: jest.fn() },
     cotizacion: {
       create: jest.fn(),
+      update: jest.fn().mockResolvedValue({}),
       updateMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
     detalleCotizacion: { deleteMany: jest.fn() },
     $transaction: jest.fn(),
   };
   const ventas: any = { crearEnTransaccion: jest.fn() };
-  return { prisma, ventas, servicio: new CotizacionesService(prisma, ventas) };
+  const mailer: any = { enviar: jest.fn().mockResolvedValue(undefined) };
+  return { prisma, ventas, mailer, servicio: new CotizacionesService(prisma, ventas, mailer) };
 }
 
 function cotizacionCreada(data: any) {
@@ -198,5 +200,56 @@ describe('CotizacionesService', () => {
 
     await expect(servicio.vender(5)).rejects.toThrow('vencida');
     expect(ventas.crearEnTransaccion).not.toHaveBeenCalled();
+  });
+
+  it('envía la cotización por correo y registra el envío', async () => {
+    const { prisma, mailer, servicio } = crearServicio();
+    const cotizacion = {
+      id: 5,
+      cliente: { id: 1, nombre: 'Ana', apellido: null, correo: 'ana@test.com' },
+      emitidaEn: new Date(),
+      validaHasta: null,
+      subtotal: '100.00',
+      impuesto: '0.00',
+      total: '100.00',
+      estado: 'PENDIENTE',
+      notas: null,
+      enviadaEn: null,
+      enviadaA: null,
+      ventaId: null,
+      items: [
+        {
+          id: 1,
+          productoId: 10,
+          sku: 'S-10',
+          producto: 'Silla',
+          cantidad: 1,
+          precioUnitario: '100.00',
+          totalLinea: '100.00',
+        },
+      ],
+    };
+    servicio.obtener = jest.fn().mockResolvedValue(cotizacion) as any;
+    servicio.generarHtml = jest.fn().mockResolvedValue('<html>cotizacion</html>') as any;
+
+    await servicio.enviar(5, {
+      correo: 'cliente@test.com',
+      mensaje: 'Adjunto la cotización solicitada',
+    });
+
+    expect(mailer.enviar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'cliente@test.com',
+        subject: 'Cotización #5 · SoGa',
+        html: '<html>cotizacion</html>',
+      }),
+    );
+    const enviado = mailer.enviar.mock.calls[0][0];
+    expect(enviado.text).toContain('Cotización #5');
+    expect(enviado.text).toContain('Adjunto la cotización solicitada');
+    expect(prisma.cotizacion.update).toHaveBeenCalledWith({
+      where: { id: 5 },
+      data: { enviadaEn: expect.any(Date), enviadaA: 'cliente@test.com' },
+    });
   });
 });

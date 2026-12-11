@@ -14,7 +14,7 @@ import type { Request } from 'express';
 import { Permisos } from '../auth/decorators/permisos.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CotizacionesService } from './cotizaciones.service';
-import { CrearCotizacionDto, ListarCotizacionesQuery } from './dto/cotizacion.dto';
+import { CrearCotizacionDto, EnviarCotizacionDto, ListarCotizacionesQuery } from './dto/cotizacion.dto';
 
 @Controller('cotizaciones')
 export class CotizacionesController {
@@ -52,6 +52,16 @@ export class CotizacionesController {
   @Roles('Administrador', 'Vendedor')
   async crear(@Body() dto: CrearCotizacionDto) {
     const data = await this.cotizaciones.crear(dto);
+    return { ok: true, data };
+  }
+
+  @Post(':id/enviar')
+  @Roles('Administrador', 'Vendedor')
+  async enviar(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: EnviarCotizacionDto,
+  ) {
+    const data = await this.cotizaciones.enviar(id, dto);
     return { ok: true, data };
   }
 

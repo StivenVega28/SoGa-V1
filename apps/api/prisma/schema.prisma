@@ -303,6 +303,8 @@ model Cotizacion {
   total         Decimal          @db.Decimal(12, 2)
   estado        EstadoCotizacion @default(PENDIENTE)
   notas         String?          @db.Text
+  enviadaEn     DateTime?        @map("enviada_en")
+  enviadaA      String?          @map("enviada_a") @db.VarChar(160)
   ventaId       Int?             @unique @map("venta_id")
   eliminadoEn   DateTime?        @map("eliminado_en")
   creadoEn      DateTime         @default(now()) @map("creado_en")

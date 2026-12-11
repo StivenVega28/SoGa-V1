@@ -152,6 +152,8 @@ export interface Cotizacion {
   total: string;
   estado: EstadoCotizacion;
   notas: string | null;
+  enviadaEn: string | null;
+  enviadaA: string | null;
   items: number;
   ventaId: number | null;
 }

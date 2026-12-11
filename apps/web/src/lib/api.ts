@@ -428,6 +428,16 @@ export function anularCotizacion(id: number) {
   });
 }
 
+export function enviarCotizacion(
+  id: number,
+  payload: { correo?: string; mensaje?: string } = {},
+) {
+  return request<{ ok: boolean; data: CotizacionDetalle }>(`/cotizaciones/${id}/enviar`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 /* ------------------------------- Inventario ------------------------------- */
 
 export interface FiltrosInventario {

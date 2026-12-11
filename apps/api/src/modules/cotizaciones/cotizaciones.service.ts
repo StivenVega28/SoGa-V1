@@ -7,8 +7,13 @@ import {
 import { Prisma } from '@prisma/client';
 
 import { PrismaService } from '../../prisma/prisma.service';
+import { MailerService } from '../../common/mailer.service';
 import { VentasService, type VentaDetalleSalida } from '../ventas/ventas.service';
-import { CrearCotizacionDto, ListarCotizacionesQuery } from './dto/cotizacion.dto';
+import {
+  CrearCotizacionDto,
+  EnviarCotizacionDto,
+  ListarCotizacionesQuery,
+} from './dto/cotizacion.dto';
 
 const INCLUDE_COTIZACION = {
   cliente: { select: { id: true, nombre: true, apellido: true } },
@@ -59,6 +64,8 @@ export interface CotizacionSalida {
   total: string;
   estado: string;
   notas: string | null;
+  enviadaEn: Date | null;
+  enviadaA: string | null;
   items: number;
   ventaId: number | null;
 }
@@ -126,6 +133,7 @@ export class CotizacionesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly ventas: VentasService,
+    private readonly mailer: MailerService,
   ) {}
 
   async listar(query: ListarCotizacionesQuery) {
@@ -397,8 +405,66 @@ export class CotizacionesService {
     return this.obtener(id);
   }
 
-  /** Documento HTML listo para imprimir o guardar como PDF desde el navegador. */
-  async generarHtml(id: number): Promise<string> {
+  /** Envía la cotización al cliente por correo y registra el envío. */
+  async enviar(id: number, dto: EnviarCotizacionDto): Promise<CotizacionDetalleSalida> {
+    const cotizacion = await this.obtener(id);
+
+    if (cotizacion.estado === 'VENDIDA' || cotizacion.estado === 'ANULADA') {
+      throw new BadRequestException('No se puede enviar una cotización vendida o anulada.');
+    }
+
+    const correo = (dto.correo ?? cotizacion.cliente.correo ?? '').trim();
+    if (!correo) {
+      throw new BadRequestException('El cliente no tiene correo registrado. Indica uno.');
+    }
+
+    const html = await this.generarHtml(id, true);
+    await this.mailer.enviar({
+      to: correo,
+      subject: `Cotización #${id} · SoGa`,
+      text: this.generarTexto(cotizacion, dto.mensaje),
+      html,
+    });
+
+    await this.prisma.cotizacion.update({
+      where: { id },
+      data: { enviadaEn: new Date(), enviadaA: correo },
+    });
+
+    return this.obtener(id);
+  }
+
+  private generarTexto(cotizacion: CotizacionDetalleSalida, mensaje?: string): string {
+    const lineas = cotizacion.items.map(
+      (item) =>
+        `- ${item.cantidad} x ${item.producto} (${item.sku}): ${formatoCOP(item.totalLinea)}`,
+    );
+
+    return [
+      `Cotización #${cotizacion.id} · SoGa`,
+      `Cliente: ${cotizacion.cliente.nombre} ${cotizacion.cliente.apellido ?? ''}`.trim(),
+      `Emitida: ${formatoFecha(cotizacion.emitidaEn)}`,
+      cotizacion.validaHasta
+        ? `Válida hasta: ${formatoFecha(cotizacion.validaHasta)}`
+        : 'Sin fecha de vencimiento',
+      '',
+      'Productos:',
+      ...lineas,
+      '',
+      `Subtotal: ${formatoCOP(cotizacion.subtotal)}`,
+      `Impuesto: ${formatoCOP(cotizacion.impuesto)}`,
+      `Total: ${formatoCOP(cotizacion.total)}`,
+      cotizacion.notas ? `\nNotas: ${cotizacion.notas}` : '',
+      mensaje?.trim() ? `\nMensaje: ${mensaje.trim()}` : '',
+      '',
+      'Esta cotización no descuenta inventario. Se convierte en venta cuando el cliente la confirma.',
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  /** Documento HTML listo para imprimir, guardar como PDF o enviar por correo. */
+  async generarHtml(id: number, paraCorreo = false): Promise<string> {
     const cotizacion = await this.obtener(id);
     const cliente = cotizacion.cliente;
     const nombreCliente = `${cliente.nombre} ${cliente.apellido ?? ''}`.trim();
@@ -420,6 +486,10 @@ export class CotizacionesService {
           </tr>`,
       )
       .join('');
+
+    const acciones = paraCorreo
+      ? ''
+      : '<div class="acciones no-print"><button onclick="window.print()">Imprimir / Guardar PDF</button></div>';
 
     return `<!doctype html>
 <html lang="es">
@@ -457,10 +527,12 @@ export class CotizacionesService {
     .acciones { max-width: 820px; margin: 0 auto 16px; text-align: right; }
     .acciones button { background: #0d6b5f; color: #fff; border: 0; border-radius: 8px; padding: 10px 18px; font-size: 13px; font-weight: 700; cursor: pointer; }
     @media print { body { background: #fff; padding: 0; } .hoja { border: 0; border-radius: 0; } .no-print { display: none; } }
+    body.correo { background: #fff; padding: 0; }
+    body.correo .hoja { border: 0; border-radius: 0; }
   </style>
 </head>
-<body>
-  <div class="acciones no-print"><button onclick="window.print()">Imprimir / Guardar PDF</button></div>
+<body class="${paraCorreo ? 'correo' : ''}">
+  ${acciones}
   <main class="hoja">
     <header class="cabecera">
       <div class="marca">SoGa<small>Soluciones Garantizadas PS S.A.S. · Muebles para oficina y hogar</small></div>
@@ -545,6 +617,8 @@ export class CotizacionesService {
       total: cotizacion.total.toFixed(2),
       estado: cotizacion.estado,
       notas: cotizacion.notas,
+      enviadaEn: cotizacion.enviadaEn,
+      enviadaA: cotizacion.enviadaA,
       items: cotizacion._count.items,
       ventaId: cotizacion.venta?.id ?? null,
     };
@@ -561,6 +635,8 @@ export class CotizacionesService {
       total: cotizacion.total.toFixed(2),
       estado: cotizacion.estado,
       notas: cotizacion.notas,
+      enviadaEn: cotizacion.enviadaEn,
+      enviadaA: cotizacion.enviadaA,
       ventaId: cotizacion.venta?.id ?? null,
       items: cotizacion.items.map((item) => ({
         id: item.id,

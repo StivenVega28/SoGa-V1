@@ -1,7 +1,7 @@
 import { formatearCOP, formatearFecha } from '@soga/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, router } from 'expo-router';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Share, StyleSheet, Text, View } from 'react-native';
 
 import { Boton, Cargando, Insignia, MensajeError, Pantalla, Tarjeta } from '@/src/components/ui';
 import { anularCotizacion, obtenerCotizacion, venderCotizacion } from '@/src/lib/api';
@@ -88,6 +88,18 @@ export default function CotizacionDetalleScreen() {
   }
 
   const cotizacion = consulta.data.data;
+
+  async function compartir() {
+    const cliente =
+      `${cotizacion.cliente.nombre} ${cotizacion.cliente.apellido ?? ''}`.trim();
+    const vigencia = cotizacion.validaHasta
+      ? ` Válida hasta ${formatearFecha(cotizacion.validaHasta)}.`
+      : '';
+    await Share.share({
+      message: `Hola ${cliente}, te comparto la cotización #${cotizacion.id} de SoGa por ${formatearCOP(cotizacion.total)}.${vigencia}`,
+    });
+  }
+
   const tono =
     cotizacion.estado === 'VENDIDA'
       ? 'exito'
@@ -170,6 +182,12 @@ export default function CotizacionDetalleScreen() {
             onPress={confirmarVenta}
             cargando={vender.isPending}
             style={styles.accion}
+          />
+          <Boton
+            titulo="Compartir con el cliente"
+            variante="secundario"
+            onPress={() => void compartir()}
+            style={styles.accionSecundaria}
           />
           <Boton
             titulo="Anular cotización"

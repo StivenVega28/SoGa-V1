@@ -3,6 +3,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsDateString,
+  IsEmail,
   IsIn,
   IsInt,
   IsOptional,
@@ -86,4 +87,15 @@ export class ListarCotizacionesQuery {
   @Min(1)
   @Max(100)
   porPagina?: number;
+}
+
+export class EnviarCotizacionDto {
+  @IsOptional()
+  @IsEmail({}, { message: 'El correo no es válido.' })
+  correo?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  mensaje?: string;
 }
