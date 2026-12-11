@@ -342,6 +342,38 @@ export interface VentaDeCotizacion {
   venta: VentaDetalle;
 }
 
+/* -------------------------------- Reportes --------------------------------- */
+
+export interface ReporteResumen {
+  ventas: string;
+  cantidad: number;
+  ticketPromedio: string;
+  costo: string;
+  margen: string;
+  margenPct: string;
+}
+
+export interface ReporteProducto {
+  productoId: number;
+  sku: string;
+  producto: string;
+  categoria: string;
+  cantidad: number;
+  total: string;
+  costo: string;
+  margen: string;
+}
+
+export interface ReporteVentas {
+  rango: { desde: string; hasta: string };
+  resumen: ReporteResumen;
+  porDia: Array<{ fecha: string; total: string; cantidad: number }>;
+  topProductos: ReporteProducto[];
+  porCategoria: Array<{ categoria: string; cantidad: number; total: string }>;
+  topClientes: Array<{ clienteId: number; cliente: string; cantidad: number; total: string }>;
+  porVendedor: Array<{ vendedorId: string; vendedor: string; cantidad: number; total: string }>;
+}
+
 /** Producto disponible para vender o cotizar (sin costo). */
 export interface OpcionVenta {
   id: number;

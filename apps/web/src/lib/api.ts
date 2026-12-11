@@ -22,6 +22,7 @@ import type {
   ProductoPayload,
   Proveedor,
   ProveedorPayload,
+  ReporteVentas,
   Rol,
   RolPayload,
   Usuario,
@@ -459,5 +460,20 @@ export function obtenerDashboard(desde?: string, hasta?: string) {
   const query = construirQuery({ desde, hasta });
   return request<{ ok: boolean; data: DashboardResumen }>(
     `/dashboard${query ? `?${query}` : ''}`,
+  );
+}
+
+/* -------------------------------- Reportes --------------------------------- */
+
+export interface FiltrosReporteVentas {
+  desde?: string;
+  hasta?: string;
+  vendedorId?: string;
+}
+
+export function obtenerReporteVentas(filtros: FiltrosReporteVentas = {}) {
+  const query = construirQuery(filtros);
+  return request<{ ok: boolean; data: ReporteVentas }>(
+    `/reportes/ventas${query ? `?${query}` : ''}`,
   );
 }

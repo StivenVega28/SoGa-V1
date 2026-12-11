@@ -108,11 +108,15 @@ describe('CotizacionesService', () => {
 
     const resultado = await servicio.vender(5);
 
-    expect(ventas.crearEnTransaccion).toHaveBeenCalledWith(tx, {
-      clienteId: 1,
-      notas: 'Entrega en obra',
-      items: [{ productoId: 10, cantidad: 2, precioUnitario: '100.00' }],
-    });
+    expect(ventas.crearEnTransaccion).toHaveBeenCalledWith(
+      tx,
+      {
+        clienteId: 1,
+        notas: 'Entrega en obra',
+        items: [{ productoId: 10, cantidad: 2, precioUnitario: '100.00' }],
+      },
+      undefined,
+    );
     expect(tx.cotizacion.update).toHaveBeenCalledWith({
       where: { id: 5 },
       data: { estado: 'VENDIDA', ventaId: 99 },

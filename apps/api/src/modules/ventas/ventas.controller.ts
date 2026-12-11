@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Post, Query, Req } from '@nestjs/common';
+import type { Request } from 'express';
 import { Permisos } from '../auth/decorators/permisos.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CrearVentaDto, AnularVentaDto, ListarVentasQuery } from './dto/venta.dto';
@@ -31,8 +32,8 @@ export class VentasController {
 
   @Post()
   @Roles('Administrador', 'Vendedor')
-  async crear(@Body() dto: CrearVentaDto) {
-    const data = await this.ventas.crear(dto);
+  async crear(@Body() dto: CrearVentaDto, @Req() request: Request) {
+    const data = await this.ventas.crear(dto, request.usuario?.id);
     return { ok: true, data };
   }
 

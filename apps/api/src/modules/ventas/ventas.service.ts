@@ -165,8 +165,8 @@ export class VentasService {
    * 3. Calcula el stock derivado y rechaza con `409` si no alcanza por línea.
    * 4. Crea la venta (estado `CONFIRMADA`), sus detalles y un movimiento `SALIDA` por línea.
    */
-  async crear(dto: CrearVentaDto): Promise<VentaDetalleSalida> {
-    return this.prisma.$transaction((tx) => this.crearEnTransaccion(tx, dto));
+  async crear(dto: CrearVentaDto, vendedorId?: string): Promise<VentaDetalleSalida> {
+    return this.prisma.$transaction((tx) => this.crearEnTransaccion(tx, dto, vendedorId));
   }
 
   /**
@@ -176,6 +176,7 @@ export class VentasService {
   async crearEnTransaccion(
     tx: Prisma.TransactionClient,
     dto: CrearVentaDto,
+    vendedorId?: string,
   ): Promise<VentaDetalleSalida> {
     this.validarSinDuplicados(dto.items);
 
@@ -233,6 +234,7 @@ export class VentasService {
     const venta = await tx.venta.create({
       data: {
         clienteId: dto.clienteId,
+        vendedorId: vendedorId ?? null,
         emitidaEn,
         subtotal,
         impuesto: new Prisma.Decimal(0),

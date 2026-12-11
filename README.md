@@ -339,7 +339,7 @@ Todo lo demás responde `401` sin sesión, y sin el permiso del módulo responde
 1. **Tests de integración/E2E** — los unitarios base ya existen; falta cubrir flujos con base de datos.
 2. **Despliegue** — contenedor de la app, TLS, backups, healthcheck, logs estructurados (Pino) y validación de variables al arrancar.
 3. **Cotizaciones** — envío por correo/WhatsApp y recordatorios automáticos.
-4. **Reportes** — ventas por periodo/vendedor, top productos, utilidad y exportaciones.
+4. **Reportes avanzados** — comparativos entre periodos, reportes de compras y exportación contable.
 5. **Decisiones de negocio** — impuestos (IVA), cartera/pagos y facturación electrónica DIAN si aplica.
 6. **Calidad** — Swagger/OpenAPI, code splitting, accesibilidad y revisión SEO de la landing.
 
@@ -348,6 +348,8 @@ Todo lo demás responde `401` sin sesión, y sin el permiso del módulo responde
 - Cotizaciones con estados **PENDIENTE / VENDIDA / ANULADA / VENCIDA**, conversión atómica a venta,
   edición mientras están pendientes y documento imprimible/PDF.
 - Anulación de ventas y compras con movimiento inverso de kardex.
+- Reportes de ventas con costo, margen real (desde el kardex), top productos, clientes,
+  vendedores, categorías, serie diaria y exportación CSV.
 - Auditoría automática de mutaciones autenticadas (`/api/auditoria`).
 - Recuperación de contraseña por correo (SMTP o log en desarrollo).
 - Paquete compartido `packages/shared`, tests unitarios y CI en GitHub Actions.

@@ -329,7 +329,7 @@ export class CotizacionesService {
    * Marca la cotización como vendida y crea la venta en la MISMA transacción:
    * cabecera, detalle, movimientos de salida y cambio de estado son atómicos.
    */
-  async vender(id: number): Promise<VentaDeCotizacionSalida> {
+  async vender(id: number, vendedorId?: string): Promise<VentaDeCotizacionSalida> {
     await this.marcarVencidas();
 
     return this.prisma.$transaction(async (tx) => {
@@ -367,7 +367,7 @@ export class CotizacionesService {
           cantidad: item.cantidad,
           precioUnitario: item.precioUnitario.toFixed(2),
         })),
-      });
+      }, vendedorId);
 
       await tx.cotizacion.update({
         where: { id },

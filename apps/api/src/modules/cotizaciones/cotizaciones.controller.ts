@@ -8,7 +8,9 @@ import {
   Patch,
   Post,
   Query,
+  Req,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { Permisos } from '../auth/decorators/permisos.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CotizacionesService } from './cotizaciones.service';
@@ -55,8 +57,8 @@ export class CotizacionesController {
 
   @Post(':id/vender')
   @Roles('Administrador', 'Vendedor')
-  async vender(@Param('id', ParseIntPipe) id: number) {
-    const data = await this.cotizaciones.vender(id);
+  async vender(@Param('id', ParseIntPipe) id: number, @Req() request: Request) {
+    const data = await this.cotizaciones.vender(id, request.usuario?.id);
     return { ok: true, data };
   }
 

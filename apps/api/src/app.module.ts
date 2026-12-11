@@ -22,6 +22,7 @@ import { AuditoriaInterceptor } from './modules/auditoria/auditoria.interceptor'
 import { InventarioModule } from './modules/inventario/inventario.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { SaludModule } from './modules/salud/salud.module';
+import { ReportesModule } from './modules/reportes/reportes.module';
 
 @Module({
   imports: [
@@ -69,6 +70,7 @@ import { SaludModule } from './modules/salud/salud.module';
     DashboardModule,
     AuditoriaModule,
     SaludModule,
+    ReportesModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: SesionGuard },

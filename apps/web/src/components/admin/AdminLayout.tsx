@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  BarChart3,
   Boxes,
   ExternalLink,
   FileText,
@@ -30,6 +31,7 @@ interface NavItem {
   end?: boolean;
   pronto?: boolean;
   permiso?: string;
+  soloAdmin?: boolean;
 }
 
 const NAV: NavItem[] = [
@@ -43,6 +45,7 @@ const NAV: NavItem[] = [
   { to: '/admin/inventario', label: 'Inventario', icon: Boxes, permiso: 'inventario' },
   { to: '/admin/ventas', label: 'Ventas', icon: Receipt, permiso: 'ventas' },
   { to: '/admin/cotizaciones', label: 'Cotizaciones', icon: FileText, permiso: 'cotizaciones' },
+  { to: '/admin/reportes', label: 'Reportes', icon: BarChart3, soloAdmin: true },
 ];
 
 export function AdminLayout() {
@@ -50,7 +53,11 @@ export function AdminLayout() {
   const queryClient = useQueryClient();
   const { data } = useQuery({ queryKey: ['perfil'], queryFn: obtenerPerfil, staleTime: 60_000 });
   const usuario = data?.usuario;
-  const items = NAV.filter((item) => !item.permiso || tienePermiso(usuario?.permisos, item.permiso));
+  const items = NAV.filter(
+  (item) =>
+    (!item.permiso || tienePermiso(usuario?.permisos, item.permiso)) &&
+    (!item.soloAdmin || usuario?.rol === 'Administrador'),
+);
 
   async function salir() {
     try {
