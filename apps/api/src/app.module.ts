@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
+import { ScheduleModule } from '@nestjs/schedule';
 import { MailModule } from './common/mailer.module';
 import { validarEnv } from './config/validar-env';
 import { PrismaModule } from './prisma/prisma.module';
@@ -54,6 +55,7 @@ import { ReportesModule } from './modules/reportes/reportes.module';
       envFilePath: ['.env', '../../.env'],
       validate: validarEnv,
     }),
+    ScheduleModule.forRoot(),
     MailModule,
     PrismaModule,
     AuthModule,

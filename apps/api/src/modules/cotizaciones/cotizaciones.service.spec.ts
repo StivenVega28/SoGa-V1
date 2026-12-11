@@ -10,6 +10,7 @@ function crearServicio() {
       create: jest.fn(),
       update: jest.fn().mockResolvedValue({}),
       updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      findMany: jest.fn().mockResolvedValue([]),
     },
     detalleCotizacion: { deleteMany: jest.fn() },
     $transaction: jest.fn(),
@@ -28,6 +29,7 @@ function cotizacionCreada(data: any) {
     actualizadoEn: new Date(),
     cliente: { id: 1, nombre: 'Ana', apellido: null },
     venta: null,
+    recordatorioEnviadoEn: null,
     items: data.items.create.map((item: any, indice: number) => ({
       id: indice + 1,
       cotizacionId: 7,
@@ -250,6 +252,35 @@ describe('CotizacionesService', () => {
     expect(prisma.cotizacion.update).toHaveBeenCalledWith({
       where: { id: 5 },
       data: { enviadaEn: expect.any(Date), enviadaA: 'cliente@test.com' },
+    });
+  });
+
+  it('envía recordatorios de cotizaciones por vencer', async () => {
+    const { prisma, mailer, servicio } = crearServicio();
+    prisma.cotizacion.findMany.mockResolvedValue([
+      {
+        id: 9,
+        validaHasta: new Date('2026-12-14T12:00:00-05:00'),
+        total: new Prisma.Decimal('150.00'),
+        cliente: { correo: 'ana@test.com', nombre: 'Ana', apellido: 'Pérez' },
+      },
+    ]);
+    servicio.generarHtml = jest.fn().mockResolvedValue('<html>recordatorio</html>') as any;
+
+    const resultado = await servicio.enviarRecordatorios();
+
+    expect(resultado.enviados).toBe(1);
+    expect(resultado.errores).toBe(0);
+    expect(mailer.enviar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'ana@test.com',
+        subject: expect.stringContaining('Recordatorio'),
+        html: '<html>recordatorio</html>',
+      }),
+    );
+    expect(prisma.cotizacion.update).toHaveBeenCalledWith({
+      where: { id: 9 },
+      data: { recordatorioEnviadoEn: expect.any(Date) },
     });
   });
 });

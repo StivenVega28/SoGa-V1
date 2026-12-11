@@ -305,6 +305,7 @@ model Cotizacion {
   notas         String?          @db.Text
   enviadaEn     DateTime?        @map("enviada_en")
   enviadaA      String?          @map("enviada_a") @db.VarChar(160)
+  recordatorioEnviadoEn DateTime? @map("recordatorio_enviado_en")
   ventaId       Int?             @unique @map("venta_id")
   eliminadoEn   DateTime?        @map("eliminado_en")
   creadoEn      DateTime         @default(now()) @map("creado_en")

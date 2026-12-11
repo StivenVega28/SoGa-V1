@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
 import { Prisma } from '@prisma/client';
 
 import { PrismaService } from '../../prisma/prisma.service';
@@ -66,6 +67,7 @@ export interface CotizacionSalida {
   notas: string | null;
   enviadaEn: Date | null;
   enviadaA: string | null;
+  recordatorioEnviadoEn: Date | null;
   items: number;
   ventaId: number | null;
 }
@@ -99,6 +101,24 @@ function diaLocal(fecha: Date): number {
 
 function inicioDelDia(fecha = new Date()): Date {
   return new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
+}
+
+function fechaBogota(fecha: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(fecha);
+}
+
+function sumarDiasFecha(fecha: string, dias: number): string {
+  const base = new Date(`${fecha}T12:00:00-05:00`);
+  base.setDate(base.getDate() + dias);
+  return fechaBogota(base);
+}
+
+function parseInicioDia(valor: string): Date {
+  return new Date(`${valor}T00:00:00-05:00`);
+}
+
+function parseFinDia(valor: string): Date {
+  return new Date(`${valor}T23:59:59.999-05:00`);
 }
 
 function formatoCOP(valor: string): string {
@@ -266,6 +286,7 @@ export class CotizacionesService {
           impuesto: new Prisma.Decimal(0),
           total: preparada.subtotal,
           notas: preparada.notas,
+          recordatorioEnviadoEn: null,
           items: {
             create: preparada.lineas.map((linea) => ({
               productoId: linea.item.productoId,
@@ -432,6 +453,91 @@ export class CotizacionesService {
     });
 
     return this.obtener(id);
+  }
+
+  /**
+   * Envía un recordatorio a las cotizaciones pendientes que vencen en N días.
+   * Se ejecuta todos los días a las 8:00 (hora de Bogotá) y también puede
+   * dispararse manualmente desde el panel.
+   */
+  @Cron('0 8 * * *', { timeZone: 'America/Bogota' })
+  async enviarRecordatorios(): Promise<{
+    dias: number;
+    enviados: number;
+    omitidos: number;
+    errores: number;
+    detalle: string[];
+  }> {
+    const dias = Math.min(Math.max(Number(process.env.RECORDATORIO_DIAS_ANTES ?? 3), 0), 30);
+    const objetivo = sumarDiasFecha(fechaBogota(new Date()), dias);
+
+    const pendientes = await this.prisma.cotizacion.findMany({
+      where: {
+        eliminadoEn: null,
+        estado: 'PENDIENTE',
+        enviadaEn: { not: null },
+        recordatorioEnviadoEn: null,
+        validaHasta: { gte: parseInicioDia(objetivo), lte: parseFinDia(objetivo) },
+      },
+      select: {
+        id: true,
+        validaHasta: true,
+        total: true,
+        cliente: { select: { correo: true, nombre: true, apellido: true } },
+      },
+      orderBy: { validaHasta: 'asc' },
+      take: 100,
+    });
+
+    let enviados = 0;
+    let omitidos = 0;
+    let errores = 0;
+    const detalle: string[] = [];
+
+    for (const cotizacion of pendientes) {
+      const correo = cotizacion.cliente.correo?.trim();
+      if (!correo) {
+        omitidos += 1;
+        detalle.push(`#${cotizacion.id}: sin correo`);
+        continue;
+      }
+
+      try {
+        const nombre =
+          `${cotizacion.cliente.nombre} ${cotizacion.cliente.apellido ?? ''}`.trim() || 'cliente';
+        const vence = cotizacion.validaHasta ? formatoFecha(cotizacion.validaHasta) : 'pronto';
+        const html = await this.generarHtml(cotizacion.id, true);
+
+        await this.mailer.enviar({
+          to: correo,
+          subject: `Recordatorio: tu cotización #${cotizacion.id} vence el ${vence} · SoGa`,
+          text: [
+            `Hola ${nombre},`,
+            '',
+            `Te recordamos que la cotización #${cotizacion.id} por ${formatoCOP(cotizacion.total.toFixed(2))} vence el ${vence}.`,
+            'Si deseas continuar con el pedido, respóndenos a este correo.',
+            '',
+            'SoGa · Soluciones Garantizadas PS S.A.S.',
+          ].join('\n'),
+          html,
+        });
+
+        await this.prisma.cotizacion.update({
+          where: { id: cotizacion.id },
+          data: { recordatorioEnviadoEn: new Date() },
+        });
+
+        enviados += 1;
+        detalle.push(`#${cotizacion.id}: enviado a ${correo}`);
+      } catch (error) {
+        errores += 1;
+        detalle.push(
+          `#${cotizacion.id}: error ${error instanceof Error ? error.message : 'desconocido'}`,
+        );
+      }
+    }
+
+    return { dias, enviados, omitidos, errores, detalle };
   }
 
   private generarTexto(cotizacion: CotizacionDetalleSalida, mensaje?: string): string {
@@ -619,6 +725,7 @@ export class CotizacionesService {
       notas: cotizacion.notas,
       enviadaEn: cotizacion.enviadaEn,
       enviadaA: cotizacion.enviadaA,
+      recordatorioEnviadoEn: cotizacion.recordatorioEnviadoEn,
       items: cotizacion._count.items,
       ventaId: cotizacion.venta?.id ?? null,
     };
@@ -637,6 +744,7 @@ export class CotizacionesService {
       notas: cotizacion.notas,
       enviadaEn: cotizacion.enviadaEn,
       enviadaA: cotizacion.enviadaA,
+      recordatorioEnviadoEn: cotizacion.recordatorioEnviadoEn,
       ventaId: cotizacion.venta?.id ?? null,
       items: cotizacion.items.map((item) => ({
         id: item.id,

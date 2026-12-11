@@ -438,6 +438,13 @@ export function enviarCotizacion(
   });
 }
 
+export function enviarRecordatorios() {
+  return request<{
+    ok: boolean;
+    data: { dias: number; enviados: number; omitidos: number; errores: number; detalle: string[] };
+  }>('/cotizaciones/recordatorios', { method: 'POST' });
+}
+
 /* ------------------------------- Inventario ------------------------------- */
 
 export interface FiltrosInventario {

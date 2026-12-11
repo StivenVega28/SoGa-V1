@@ -50,6 +50,7 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       SMTP_FROM: "${SMTP_FROM:-SoGa <no-reply@soga.com>}"
+      RECORDATORIO_DIAS_ANTES: ${RECORDATORIO_DIAS_ANTES:-3}
     depends_on:
       migrate:
         condition: service_completed_successfully

@@ -307,6 +307,7 @@ export interface Cotizacion {
   notas: string | null;
   enviadaEn: string | null;
   enviadaA: string | null;
+  recordatorioEnviadoEn: string | null;
   items: number;
   ventaId: number | null;
 }

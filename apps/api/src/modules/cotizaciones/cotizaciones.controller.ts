@@ -48,6 +48,13 @@ export class CotizacionesController {
     return { ok: true, data };
   }
 
+  @Post('recordatorios')
+  @Roles('Administrador')
+  async recordatorios() {
+    const data = await this.cotizaciones.enviarRecordatorios();
+    return { ok: true, data };
+  }
+
   @Post()
   @Roles('Administrador', 'Vendedor')
   async crear(@Body() dto: CrearCotizacionDto) {

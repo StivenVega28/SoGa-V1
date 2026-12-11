@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Eye, Plus, Search } from 'lucide-react';
+import { Check, Eye, Mail, Plus, Search } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,6 +9,7 @@ import { CotizacionDetalleDialog } from '@/components/admin/CotizacionDetalleDia
 import { CotizacionFormDialog } from '@/components/admin/CotizacionFormDialog';
 import {
   ApiError,
+  enviarRecordatorios,
   listarCotizaciones,
   obtenerPerfil,
   venderCotizacion,
@@ -49,6 +50,7 @@ export function AdminCotizacionesPage() {
     staleTime: 60_000,
   });
   const autorizado = tienePermiso(perfilData?.usuario?.permisos, 'cotizaciones');
+  const esAdministrador = perfilData?.usuario?.rol === 'Administrador';
 
   const filtros = {
     buscar: busqueda || undefined,
@@ -78,6 +80,21 @@ export function AdminCotizacionesPage() {
     onSuccess: refrescar,
     onError: (err) => {
       window.alert(err instanceof ApiError ? err.message : 'No fue posible vender la cotización.');
+    },
+  });
+
+  const recordatorios = useMutation({
+    mutationFn: enviarRecordatorios,
+    onSuccess: (respuesta) => {
+      const { enviados, omitidos, errores, dias } = respuesta.data;
+      window.alert(
+        `Recordatorios (${dias} días antes): ${enviados} enviados, ${omitidos} omitidos, ${errores} errores.`,
+      );
+    },
+    onError: (err) => {
+      window.alert(
+        err instanceof ApiError ? err.message : 'No fue posible enviar los recordatorios.',
+      );
     },
   });
 
@@ -118,16 +135,30 @@ export function AdminCotizacionesPage() {
             vendidas.
           </p>
         </div>
-        <Button
-          onClick={() => {
-            setCotizacionEditar(null);
-            setFormAbierto(true);
-          }}
-          size="sm"
-        >
-          <Plus className="size-4" />
-          Nueva cotización
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {esAdministrador && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => recordatorios.mutate()}
+              disabled={recordatorios.isPending}
+              title="Envía recordatorios a las cotizaciones pendientes que vencen pronto"
+            >
+              <Mail className="size-4" />
+              {recordatorios.isPending ? 'Enviando…' : 'Recordatorios'}
+            </Button>
+          )}
+          <Button
+            onClick={() => {
+              setCotizacionEditar(null);
+              setFormAbierto(true);
+            }}
+            size="sm"
+          >
+            <Plus className="size-4" />
+            Nueva cotización
+          </Button>
+        </div>
       </div>
 
       <form

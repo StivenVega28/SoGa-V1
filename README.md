@@ -338,7 +338,7 @@ Todo lo demás responde `401` sin sesión, y sin el permiso del módulo responde
 
 1. **Tests de integración/E2E** — los unitarios base ya existen; falta cubrir flujos con base de datos.
 2. **Despliegue** — contenedor de la app, TLS, backups, healthcheck, logs estructurados (Pino) y validación de variables al arrancar.
-3. **Cotizaciones** — recordatorios automáticos y envío masivo.
+3. **Cotizaciones** — envío masivo y plantillas de correo.
 4. **Reportes avanzados** — comparativos entre periodos, reportes de compras y exportación contable.
 5. **Decisiones de negocio** — impuestos (IVA), cartera/pagos y facturación electrónica DIAN si aplica.
 6. **Calidad** — Swagger/OpenAPI, code splitting, accesibilidad y revisión SEO de la landing.
@@ -351,6 +351,8 @@ Todo lo demás responde `401` sin sesión, y sin el permiso del módulo responde
 - Reportes de ventas con costo, margen real (desde el kardex), top productos, clientes,
   vendedores, categorías, serie diaria y exportación CSV.
 - Envío de cotizaciones por correo (SMTP) y WhatsApp, con registro de la fecha y el destinatario.
+- Recordatorios automáticos diarios de cotizaciones por vencer (8:00 a. m., Bogotá) y
+  botón manual para Administrador.
 - Auditoría automática de mutaciones autenticadas (`/api/auditoria`).
 - Recuperación de contraseña por correo (SMTP o log en desarrollo).
 - Paquete compartido `packages/shared`, tests unitarios y CI en GitHub Actions.
@@ -665,6 +667,9 @@ SMTP_SECURE=false
 SMTP_USER=no-reply@tudominio.com
 SMTP_PASS=CAMBIA_ESTA_CLAVE_SMTP
 SMTP_FROM=SoGa <no-reply@tudominio.com>
+
+# Recordatorio de cotizaciones: días antes del vencimiento (por defecto 3).
+RECORDATORIO_DIAS_ANTES=3
 ```
 
 Genera el secreto con `openssl rand -hex 32`. Si la contraseña de MySQL tiene caracteres

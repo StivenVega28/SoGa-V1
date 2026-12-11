@@ -174,6 +174,12 @@ export function CotizacionDetalleDialog({
                   {cotizacion.enviadaA ? ` a ${cotizacion.enviadaA}` : ''}
                 </span>
               )}
+              {cotizacion.recordatorioEnviadoEn && (
+                <span>
+                  · Recordatorio enviado el{' '}
+                  {new Date(cotizacion.recordatorioEnviadoEn).toLocaleDateString('es-CO')}
+                </span>
+              )}
             </div>
 
             <div className="overflow-x-auto rounded-lg border border-border/60">
