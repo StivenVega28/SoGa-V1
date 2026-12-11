@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [desarrollo, main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  calidad:
+    name: Lint, tests, build y auditoría
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: mysql://root:root@localhost:3306/soga
+      BETTER_AUTH_SECRET: ci-secret-de-al-menos-32-caracteres-123456
+      BETTER_AUTH_URL: http://localhost:3001
+      CORS_ORIGIN: http://localhost:5173
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Generar Prisma Client
+        run: npm run prisma:generate
+
+      - name: Tests
+        run: npm run test
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck móvil
+        run: npm run typecheck:mobile
+
+      - name: Build API + web
+        run: npm run build
+
+      - name: Auditoría de dependencias de producción
+        run: npm run audit:prod
