@@ -4,14 +4,23 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
   MinLength,
 } from 'class-validator';
 
+import {
+  MENSAJE_NIT,
+  MENSAJE_TELEFONO,
+  REGEX_NIT,
+  REGEX_TELEFONO,
+} from '../../../common/validacion-campos';
+
 export class CrearProveedorDto {
   @IsString()
+  @Matches(REGEX_NIT, { message: MENSAJE_NIT })
   @MinLength(5)
   @MaxLength(20)
   nit!: string;
@@ -32,6 +41,7 @@ export class CrearProveedorDto {
   direccion!: string;
 
   @IsString()
+  @Matches(REGEX_TELEFONO, { message: MENSAJE_TELEFONO })
   @MinLength(7)
   @MaxLength(20)
   telefono!: string;
@@ -49,6 +59,7 @@ export class CrearProveedorDto {
 export class ActualizarProveedorDto {
   @IsOptional()
   @IsString()
+  @Matches(REGEX_NIT, { message: MENSAJE_NIT })
   @MinLength(5)
   @MaxLength(20)
   nit?: string;
@@ -73,6 +84,7 @@ export class ActualizarProveedorDto {
 
   @IsOptional()
   @IsString()
+  @Matches(REGEX_TELEFONO, { message: MENSAJE_TELEFONO })
   @MinLength(7)
   @MaxLength(20)
   telefono?: string;

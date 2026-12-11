@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { actualizarUsuario, ApiError, crearUsuario } from '@/lib/api';
 import type { Rol, Usuario, UsuarioPayload } from '@/lib/types';
+import { REGEX_DOCUMENTO, REGEX_TELEFONO, soloDigitos } from '@/lib/validacion';
 
 interface Props {
   abierto: boolean;
@@ -66,8 +67,8 @@ export function UsuarioFormDialog({
         ? {
             nombre: usuario.nombre,
             apellido: usuario.apellido ?? '',
-            documento: usuario.documento ?? '',
-            telefono: usuario.telefono ?? '',
+            documento: usuario.documento ? soloDigitos(usuario.documento, 20) : '',
+            telefono: usuario.telefono ? soloDigitos(usuario.telefono) : '',
             correo: usuario.correo,
             rolId: usuario.rolId ? String(usuario.rolId) : '',
             contrasena: '',
@@ -92,6 +93,14 @@ export function UsuarioFormDialog({
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.correo.trim())) {
       setError('El correo no tiene un formato válido.');
+      return;
+    }
+    if (form.documento.trim() && !REGEX_DOCUMENTO.test(form.documento.trim())) {
+      setError('El documento solo debe contener números (5 a 20 dígitos).');
+      return;
+    }
+    if (form.telefono.trim() && !REGEX_TELEFONO.test(form.telefono.trim())) {
+      setError('El teléfono solo debe contener números (7 a 15 dígitos).');
       return;
     }
     if (!form.rolId) {
@@ -179,9 +188,11 @@ export function UsuarioFormDialog({
               <Input
                 id="usuario-documento"
                 value={form.documento}
-                onChange={(e) => actualizar('documento', e.target.value)}
+                onChange={(e) => actualizar('documento', soloDigitos(e.target.value, 20))}
                 placeholder="1030111222"
                 maxLength={20}
+                inputMode="numeric"
+                pattern="[0-9]*"
                 autoComplete="off"
               />
             </div>
@@ -190,9 +201,11 @@ export function UsuarioFormDialog({
               <Input
                 id="usuario-telefono"
                 value={form.telefono}
-                onChange={(e) => actualizar('telefono', e.target.value)}
-                placeholder="300 123 4567"
-                maxLength={20}
+                onChange={(e) => actualizar('telefono', soloDigitos(e.target.value))}
+                placeholder="3001234567"
+                maxLength={15}
+                inputMode="numeric"
+                pattern="[0-9]*"
                 autoComplete="tel"
               />
             </div>

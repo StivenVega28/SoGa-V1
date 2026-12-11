@@ -1,4 +1,6 @@
-import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsEmail, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+
+import { MENSAJE_TELEFONO, REGEX_TELEFONO } from '../../common/validacion-campos';
 
 export class CreateContactDto {
   @IsString()
@@ -17,6 +19,7 @@ export class CreateContactDto {
 
   @IsOptional()
   @IsString()
+  @Matches(REGEX_TELEFONO, { message: MENSAJE_TELEFONO })
   @MaxLength(20)
   telefono?: string;
 

@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { actualizarCliente, ApiError, crearCliente } from '@/lib/api';
 import type { Cliente, ClientePayload } from '@/lib/types';
+import { normalizarNit, REGEX_NIT, REGEX_TELEFONO, soloDigitos } from '@/lib/validacion';
 
 interface Props {
   abierto: boolean;
@@ -52,13 +53,13 @@ export function ClienteFormDialog({ abierto, onAbiertoChange, cliente, onGuardad
     setForm(
       cliente
         ? {
-            nit: cliente.nit,
+            nit: normalizarNit(cliente.nit),
             nombre: cliente.nombre,
             apellido: cliente.apellido ?? '',
             ciudad: cliente.ciudad,
             sucursal: cliente.sucursal ?? '',
             direccion: cliente.direccion,
-            telefono: cliente.telefono,
+            telefono: soloDigitos(cliente.telefono),
             correo: cliente.correo,
           }
         : VACIO,
@@ -84,6 +85,16 @@ export function ClienteFormDialog({ abierto, onAbiertoChange, cliente, onGuardad
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.correo.trim())) {
       setError('El correo no tiene un formato válido.');
+      return;
+    }
+    if (!REGEX_NIT.test(form.nit.trim())) {
+      setError(
+        'El NIT solo debe contener números y, opcionalmente, un guion con el dígito de verificación.',
+      );
+      return;
+    }
+    if (!REGEX_TELEFONO.test(form.telefono.trim())) {
+      setError('El teléfono solo debe contener números (7 a 15 dígitos).');
       return;
     }
 
@@ -129,9 +140,11 @@ export function ClienteFormDialog({ abierto, onAbiertoChange, cliente, onGuardad
               <Input
                 id="nit"
                 value={form.nit}
-                onChange={(e) => actualizar('nit', e.target.value)}
+                onChange={(e) => actualizar('nit', normalizarNit(e.target.value))}
                 placeholder="1065823456"
                 maxLength={20}
+                inputMode="numeric"
+                pattern="[0-9-]*"
                 autoComplete="off"
                 required
               />
@@ -193,9 +206,11 @@ export function ClienteFormDialog({ abierto, onAbiertoChange, cliente, onGuardad
               <Input
                 id="telefono"
                 value={form.telefono}
-                onChange={(e) => actualizar('telefono', e.target.value)}
-                placeholder="300 123 4567"
-                maxLength={20}
+                onChange={(e) => actualizar('telefono', soloDigitos(e.target.value))}
+                placeholder="3001234567"
+                maxLength={15}
+                inputMode="numeric"
+                pattern="[0-9]*"
                 autoComplete="tel"
                 required
               />

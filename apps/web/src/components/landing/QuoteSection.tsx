@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { enviarContacto } from '@/lib/api';
 import type { ContactPayload } from '@/lib/types';
+import { REGEX_TELEFONO, soloDigitos } from '@/lib/validacion';
 
 const EMPTY: ContactPayload = {
   nombre: '',
@@ -32,6 +33,9 @@ export function QuoteSection() {
     try {
       if (!form.nombre || !form.correo || !form.asunto || !form.mensaje) {
         throw new Error('Completa nombre, correo, asunto y mensaje.');
+      }
+      if (form.telefono?.trim() && !REGEX_TELEFONO.test(form.telefono.trim())) {
+        throw new Error('El teléfono solo debe contener números (7 a 15 dígitos).');
       }
       await enviarContacto(form);
       setStatus('success');
@@ -125,8 +129,11 @@ export function QuoteSection() {
                   <Input
                     id="telefono"
                     value={form.telefono}
-                    onChange={(e) => update('telefono', e.target.value)}
-                    placeholder="300 000 0000"
+                    onChange={(e) => update('telefono', soloDigitos(e.target.value))}
+                    placeholder="3000000000"
+                    maxLength={15}
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                   />
                 </div>
               </div>

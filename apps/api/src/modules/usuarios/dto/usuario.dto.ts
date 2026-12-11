@@ -12,6 +12,13 @@ import {
   MinLength,
 } from 'class-validator';
 
+import {
+  MENSAJE_DOCUMENTO,
+  MENSAJE_TELEFONO,
+  REGEX_DOCUMENTO,
+  REGEX_TELEFONO,
+} from '../../../common/validacion-campos';
+
 const normalizarTexto = ({ value }: TransformFnParams) =>
   typeof value === 'string' ? value.trim() : value;
 
@@ -40,6 +47,7 @@ export class CrearUsuarioDto {
   @Transform(normalizarTextoOpcional)
   @IsOptional()
   @IsString()
+  @Matches(REGEX_DOCUMENTO, { message: MENSAJE_DOCUMENTO })
   @MinLength(6)
   @MaxLength(20)
   documento?: string | null;
@@ -47,6 +55,7 @@ export class CrearUsuarioDto {
   @Transform(normalizarTextoOpcional)
   @IsOptional()
   @IsString()
+  @Matches(REGEX_TELEFONO, { message: MENSAJE_TELEFONO })
   @MinLength(7)
   @MaxLength(20)
   telefono?: string | null;
@@ -85,6 +94,7 @@ export class ActualizarUsuarioDto {
   @Transform(normalizarTextoOpcional)
   @IsOptional()
   @IsString()
+  @Matches(REGEX_DOCUMENTO, { message: MENSAJE_DOCUMENTO })
   @MinLength(6)
   @MaxLength(20)
   documento?: string | null;
@@ -92,6 +102,7 @@ export class ActualizarUsuarioDto {
   @Transform(normalizarTextoOpcional)
   @IsOptional()
   @IsString()
+  @Matches(REGEX_TELEFONO, { message: MENSAJE_TELEFONO })
   @MinLength(7)
   @MaxLength(20)
   telefono?: string | null;

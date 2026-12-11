@@ -4,11 +4,19 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
   MinLength,
 } from 'class-validator';
+
+import {
+  MENSAJE_NIT,
+  MENSAJE_TELEFONO,
+  REGEX_NIT,
+  REGEX_TELEFONO,
+} from '../../../common/validacion-campos';
 
 const normalizarTexto = ({ value }: TransformFnParams) =>
   typeof value === 'string' ? value.trim() : value;
@@ -19,6 +27,7 @@ const normalizarCorreo = ({ value }: TransformFnParams) =>
 export class CrearClienteDto {
   @Transform(normalizarTexto)
   @IsString()
+  @Matches(REGEX_NIT, { message: MENSAJE_NIT })
   @MinLength(5)
   @MaxLength(20)
   nit!: string;
@@ -55,6 +64,7 @@ export class CrearClienteDto {
 
   @Transform(normalizarTexto)
   @IsString()
+  @Matches(REGEX_TELEFONO, { message: MENSAJE_TELEFONO })
   @MinLength(7)
   @MaxLength(20)
   telefono!: string;
@@ -69,6 +79,7 @@ export class ActualizarClienteDto {
   @Transform(normalizarTexto)
   @IsOptional()
   @IsString()
+  @Matches(REGEX_NIT, { message: MENSAJE_NIT })
   @MinLength(5)
   @MaxLength(20)
   nit?: string;
@@ -109,6 +120,7 @@ export class ActualizarClienteDto {
   @Transform(normalizarTexto)
   @IsOptional()
   @IsString()
+  @Matches(REGEX_TELEFONO, { message: MENSAJE_TELEFONO })
   @MinLength(7)
   @MaxLength(20)
   telefono?: string;

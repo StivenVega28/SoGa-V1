@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { actualizarProveedor, ApiError, crearProveedor } from '@/lib/api';
 import type { Proveedor, ProveedorPayload } from '@/lib/types';
+import { normalizarNit, REGEX_NIT, REGEX_TELEFONO, soloDigitos } from '@/lib/validacion';
 
 interface Props {
   abierto: boolean;
@@ -51,11 +52,11 @@ export function ProveedorFormDialog({ abierto, onAbiertoChange, proveedor, onGua
     setForm(
       proveedor
         ? {
-            nit: proveedor.nit,
+            nit: normalizarNit(proveedor.nit),
             nombre: proveedor.nombre,
             ciudad: proveedor.ciudad,
             direccion: proveedor.direccion,
-            telefono: proveedor.telefono,
+            telefono: soloDigitos(proveedor.telefono),
             correo: proveedor.correo,
             descripcion: proveedor.descripcion ?? '',
           }
@@ -82,6 +83,16 @@ export function ProveedorFormDialog({ abierto, onAbiertoChange, proveedor, onGua
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.correo.trim())) {
       setError('El correo no tiene un formato válido.');
+      return;
+    }
+    if (!REGEX_NIT.test(form.nit.trim())) {
+      setError(
+        'El NIT solo debe contener números y, opcionalmente, un guion con el dígito de verificación.',
+      );
+      return;
+    }
+    if (!REGEX_TELEFONO.test(form.telefono.trim())) {
+      setError('El teléfono solo debe contener números (7 a 15 dígitos).');
       return;
     }
 
@@ -126,8 +137,11 @@ export function ProveedorFormDialog({ abierto, onAbiertoChange, proveedor, onGua
               <Input
                 id="nit"
                 value={form.nit}
-                onChange={(e) => actualizar('nit', e.target.value)}
+                onChange={(e) => actualizar('nit', normalizarNit(e.target.value))}
                 placeholder="901201234-5"
+                maxLength={20}
+                inputMode="numeric"
+                pattern="[0-9-]*"
                 required
               />
             </div>
@@ -159,8 +173,11 @@ export function ProveedorFormDialog({ abierto, onAbiertoChange, proveedor, onGua
               <Input
                 id="telefono"
                 value={form.telefono}
-                onChange={(e) => actualizar('telefono', e.target.value)}
-                placeholder="300 123 4567"
+                onChange={(e) => actualizar('telefono', soloDigitos(e.target.value))}
+                placeholder="3001234567"
+                maxLength={15}
+                inputMode="numeric"
+                pattern="[0-9]*"
                 required
               />
             </div>
